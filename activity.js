@@ -11,7 +11,7 @@ const elapsed = item => item.started == null ? '' : seconds((item.end ?? perform
 
 function mask(value,apiKey,partial=false){
   let text=String(value)
-  const secrets=new Set([apiKey,bridge,$('detectorKey').value,$('token').value,connection?.key])
+  const secrets=new Set([apiKey,bridge,$('detectorKey').value,$('token').value,connection?.key,...teamModels.map(t=>t.key)])
   for(const secret of secrets){
     if(!secret)continue
     // A credential echoed across two streaming events must stay out of the live preview.

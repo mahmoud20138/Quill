@@ -1,5 +1,5 @@
 // Active credentials stay in memory. Endpoint changes invalidate credentials and model lists.
-let connection=null, probing=null
+let connection=null, probing=null, teamSetup=null
 const bridge=location.hostname==='127.0.0.1' && document.querySelector('meta[name="quill-bridge"]')?.content
 const currentTarget=()=>connection?connection.model+' · '+connection.base:'No model selected'
 function updateConnection(){
@@ -8,7 +8,7 @@ function updateConnection(){
   $('config').textContent=connection?'● Model settings':'Model settings'
   $('forget').hidden=!connection
   $('previewStep').hidden=!connection
-  $('change').hidden=!connection
+  $('change').hidden=!connection||!!session?.team
   $('destination').textContent=currentTarget()
   $('quickTarget').textContent=connection?' Sends essay and optional sample to '+new URL(connection.base).host+'. Charges may apply.':''
   const left=session?.list?.length-session?.i||1
@@ -32,7 +32,13 @@ $('provider').onchange=()=>{
 $('base').oninput=resetEndpoint
 $('token').oninput=()=>{configMessage('');$('models').replaceChildren()}
 $('model').oninput=()=>configMessage('')
-function openSettings(){
+function openSettings(purpose,role=null){
+  const adding=purpose==='team'
+  teamSetup=adding?{role}:null
+  $('teamSettingsHint').hidden=!adding
+  $('settingsTitle').textContent=adding?(role?'Add model for '+(role===planner?'orchestrator':role.title):'Add a team model'):'Model settings'
+  $('useConfig').textContent=adding?'Add to team':'Use model'
+  $('forget').hidden=adding||!connection
   $('provider').value=connection?.provider||'LM Studio'
   $('provider').onchange()
   if(connection){
@@ -48,8 +54,14 @@ function openSettings(){
 $('config').onclick=openSettings
 $('change').onclick=openSettings
 $('cancelConfig').onclick=()=>$('settings').close()
-$('settings').onclose=()=>{probing?.abort();$('token').value='';$('pass').value=''}
-$('forget').onclick=()=>{clearActivity();connection=null;resetEndpoint();$('settings').close();updateConnection()}
+$('settings').onclose=()=>{
+  if($('settings').open)return
+  teamSetup=null
+  probing?.abort()
+  $('token').value=''
+  $('pass').value=''
+}
+$('forget').onclick=()=>{clearActivity();clearTeam();connection=null;resetEndpoint();$('settings').close();updateConnection()}
 function readSettings(needModel=true){
   let url
   try{url=new URL($('base').value.trim())}catch{throw Error('Enter an API base URL including http:// or https://.')}
@@ -67,7 +79,19 @@ function readSettings(needModel=true){
   return {provider:$('provider').value,base,model,key}
 }
 $('useConfig').onclick=()=>{
-  try{connection=readSettings();updateConnection();if(!session)selectPanel(true);$('settings').close();if(session)note('Model selected. Review the destination before running.')}
+  try{
+    const target=readSettings()
+    if(teamSetup){
+      addTeamModel(target,teamSetup.role)
+    }else{
+      if(!sameModel(connection,target))clearTeam()
+      connection=target
+      updateConnection()
+      if(!session)selectPanel(true)
+      else note('Model selected. Review the destination before running.')
+    }
+    $('settings').close()
+  }
   catch(e){configMessage(e.message)}
 }
 async function probe(chat){
@@ -82,7 +106,7 @@ async function probe(chat){
     configMessage(chat?'Testing model…':'Requesting model list…')
     const result=await callAPI(target,chat?[{role:'user',content:'Reply with OK.'}]:null,c,chat?'Test model':'Load models',false)
     if(c.signal.aborted)return
-    if(chat)configMessage('Model replied successfully. Choose Use model to connect.')
+    if(chat)configMessage('Model replied successfully. Choose '+$('useConfig').textContent+' to connect.')
     else{
       if(!Array.isArray(result?.data))throw Error('Unexpected model list. Enter the model ID manually.')
       const ids=[...new Set(result.data.map(x=>x?.id).filter(x=>typeof x==='string'&&x))].sort()
@@ -99,6 +123,7 @@ $('ping').onclick=()=>probe(true)
 $('run').onclick=async()=>{
   if($('workflow').value==='full')return fullReview()
   if(!connection){openSettings();return}
+  if($('workflow').value==='team')return fullReview(true)
   if(!valid())return
   const picks=selected()
   if(!picks.length){$('msg').textContent='Select a review step first.';return}

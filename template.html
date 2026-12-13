@@ -125,7 +125,7 @@ button:disabled{cursor:default;box-shadow:none}
 #msg:empty{display:none}
 .extras{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #c6d9cb;margin-top:18px;padding-top:10px}
 .extras button{font-size:14px}
-.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.choices{display:grid;grid-template-columns:1fr 1.14fr;gap:10px;margin-bottom:8px}
 .choices label{min-width:0;font-size:14px;font-weight:600}
 .choices select{display:block;margin-top:5px;width:100%;padding:10px 6px}
 #hint,#runHelp{display:inline}
@@ -166,6 +166,47 @@ h1{font-size:36px;margin:16px 0 6px}
 @media(max-width:450px){
 #settings #provider,#settings input,#settings select{min-width:0}
 #settings button,#review button{font-size:13px;padding:10px}
+}
+/* Multi-agent review */
+#review.teamMode{width:min(900px,96%)}
+#review.teamMode #overview{margin:0 0 4px;font-size:14px}
+#review.teamMode #inventoryWrap{margin:6px 0 0;border:0}
+#review.teamMode #inventoryWrap summary{padding:2px 0;font-size:14px}
+#review.teamMode #meter{margin:8px 0 0}
+#review.teamMode #notice:empty{display:none}
+#review.teamMode #current{font-size:17px;overflow-wrap:anywhere}
+#teamSummary{padding:12px 16px;background:#edf5ef;border-radius:12px;margin:10px 0}
+#teamSummary small,#teamHint,#teamDestinations{font-size:13px;color:#47655f;display:block}
+#teamFlow,.teamBar,.teamBar div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#teamFlow{font-size:14px;font-weight:600}
+#teamFlow span{border:1px solid #c9dbd2;background:white;padding:4px 10px;border-radius:20px}
+#teamFlow span.live{background:#07504d;color:white;border-color:#07504d}
+#teamDetails{margin-top:8px}
+#teamDetails summary{font-size:14px;padding:8px 0}
+#teamDestinations{overflow-wrap:anywhere;padding:0 0 8px}
+.teamBar{justify-content:space-between;margin:13px 0 0}
+#teamRows{margin:10px 0 0}
+#review #log p{overflow-wrap:anywhere}
+#review.teamMode #reviewTitle{font-size:24px}
+.agentRow{display:grid;grid-template-columns:32px minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:center;padding:10px 12px;border:1px solid #dae4dc;background:#fffcf5;border-radius:10px;margin:6px 0}
+.agentRow.active{border-color:#509185;background:#edf7f1}
+.agentRow.lead{background:#fff6db;border-color:#e5c786}
+.agentRow small,.agentRow label,.agentRow .finalModel{display:block;overflow-wrap:anywhere}
+.agentRow label{margin:2px 0;font-weight:600;font-size:15px}
+.agentRow small{font-size:13px;color:#45645d;margin-top:2px}
+.agentRow .agentNo{display:grid;place-items:center;background:#dbe9de;border-radius:50%;width:28px;height:28px;font-size:13px;font-weight:650}
+.agentRow.active .agentNo,.agentRow.done .agentNo{background:#07504d;color:#fff}
+.agentRow select{font:14px system-ui;padding:9px 6px;min-width:0;width:100%;background:#fff;border:1px solid #b6cec4;color:#193835;border-radius:8px;text-overflow:ellipsis}
+.agentRow select:disabled{opacity:1;background:transparent;border-color:transparent}
+.agentRow .finalModel{font-size:14px;padding:0 8px}
+#review.teamMode #auto:disabled,#review.teamMode #previewStep:disabled{display:none}
+#teamSettingsHint{color:#345d56;font-size:14px}
+@media(max-width:610px){
+.agentRow{grid-template-columns:28px minmax(0,1fr);gap:6px 10px}
+.agentRow select,.agentRow .finalModel{grid-column:2;font-size:16px}
+#teamFlow{font-size:12px;gap:4px}
+#teamFlow span{padding:4px 7px}
+#teamSummary{padding:10px}
 }
 /* Model inspector */
 .navActions,#openActivity,.opt,.traceLine,.traceNav,.tracePrefs,.traceSelect,.promptActions,.traceFooter{display:flex;align-items:center;gap:10px}
@@ -238,7 +279,7 @@ h1{font-size:36px;margin:16px 0 6px}
 <small id=connection></small>
 <div class=choices>
 <label>Editing level<select id=mode><option>Light</option><option selected>Balanced</option><option>Deep</option></select></label>
-<label>Review type<select id=workflow><option value=quick>Quick</option><option value=full>Full</option></select></label>
+<label>Review type<select id=workflow><option value=quick>Quick</option><option value=full>Full</option><option value=team>Multi-agent</option></select></label>
 </div>
 <small id=hint></small> <small id=runHelp></small>
 <label class=opt><input type=checkbox id=pauseReview> Preview each LLM request before sending</label>
@@ -268,8 +309,18 @@ h1{font-size:36px;margin:16px 0 6px}
 <div id=active>
 <div id=automatic>
 <p id=destination></p><button id=change>Connection settings</button>
-<p>Each request sends your essay, guide, edits, notes and relevant samples. Cloud providers may charge per request.</p>
-<button id=auto class=primary>Run remaining steps</button> <button id=previewStep>Preview &amp; send one step</button> <button id=stop hidden>Stop</button></div>
+<p id=autoHelp>Each request sends your essay, guide, edits, notes and relevant samples. Cloud providers may charge per request.</p>
+<div id=teamSummary hidden>
+<div id=teamFlow></div>
+<details id=teamDetails><summary id=teamCost></summary><div id=teamDestinations></div></details>
+<small>Models receive drafts and previous notes. Only voice and style steps get the writing sample. Charges may apply.</small>
+</div>
+<button id=auto class=primary>Run remaining steps</button> <button id=previewStep>Preview &amp; send one step</button> <button id=stop hidden>Stop</button> <button id=keepTeam hidden>Compare without final review</button></div>
+<div id=teamPane hidden>
+<div class=teamBar><strong>Agent assignments</strong><div><button id=resetTeam class=plain>Reset</button> <button id=addAgent>+ Add model</button></div></div>
+<small id=teamHint>Use one model for several roles or add another local model or API. Assignments last for this tab.</small>
+<div id=teamRows></div>
+</div>
 <details id=manual><summary>Manual review and prompts</summary><p id=manualHint>Copy a step into your chat and paste the reply below.</p>
 <div class=row><button id=one class=primary>Copy this step</button><button id=all>Copy all in one prompt</button></div>
 <small id=size></small>
@@ -308,6 +359,7 @@ h1{font-size:36px;margin:16px 0 6px}
 <details id=logPanel><summary>Completed steps and notes</summary><div id=log></div></details>
 </div></dialog><dialog id=settings aria-labelledby=settingsTitle>
 <header><h2 id=settingsTitle>Model settings</h2><button id=cancelConfig>Close</button></header>
+<p id=teamSettingsHint hidden>Choose a model or unlock a saved profile. Adding it to the team keeps your main model connected.</p>
 <details id=vault><summary id=vaultTitle>Saved connections</summary>
 <div id=savedList><label>Saved profiles<select id=profiles></select></label></div>
 <label>Passphrase<input id=pass type=password autocomplete=new-password placeholder="At least 10 characters to save"></label>
@@ -394,13 +446,14 @@ const selected=()=>stages.filter(([key])=>$(key+'Box').checked)
 function total(){
   const count=selected().length
   $('total').textContent=count+' of 10 review steps'
-  const full=$('workflow').value==='full'
+  const full=$('workflow').value==='full',team=$('workflow').value==='team'
+  const connected=$('connection').textContent!=='No model selected'
   $('runHelp').textContent=!count?'Select a step in Advanced options.':full?'Preview '+count+' steps. Some guides load from GitHub.':'One AI request.'
-  $('run').textContent=full?'Preview full review':($('connection').textContent==='No model selected'?'Connect a model':'Review draft')
-  if(!full&&$('pauseReview').checked&&$('connection').textContent!=='No model selected')$('run').textContent='Preview & send'
+  if(team&&count)$('runHelp').textContent='Choose a model for each of '+count+' steps and an optional AI orchestrator. Some guides load from GitHub.'
+  $('run').textContent=full?'Preview full review':!connected?'Connect a model':team?'Set up team':$('pauseReview').checked?'Preview & send':'Review draft'
   $('run').disabled=!count
   $('prepare').disabled=!count
-  $('quickTarget').hidden=full
+  $('quickTarget').hidden=full||team
 }
 $('workflow').onchange=total
 for(let [key,title,task] of stages){let l=document.createElement('label'),b=document.createElement('input');b.type='checkbox';b.id=key+'Box';b.onchange=total;l.append(b,' '+title);l.title=task;$('stages').append(l)}

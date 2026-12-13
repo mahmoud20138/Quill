@@ -107,5 +107,62 @@ with sync_playwright() as pw:
             page.wait_for_selector('#load-'+k,state='detached')
         assert '10 of 10' in page.inner_text('#overview')
         assert all(texts[k] in page.evaluate('combined(session)') for k in order)
+        # Run every guide with the original files, a separate encrypted profile
+        # for the orchestrator and a voice sample limited to the two voice roles.
+        page.click('#exitReview')
+        page.click('#config')
+        page.fill('#model','team-lead')
+        page.fill('#token','lead-secret')
+        page.click('#vaultTitle')
+        page.fill('#profileName','Lead')
+        page.fill('#pass','a test passphrase')
+        page.click('#saveProfile')
+        page.wait_for_selector('#connectionStatus:has-text("profile saved")')
+        page.fill('#token','main-secret')
+        page.fill('#model','specialist')
+        page.click('#useConfig')
+        page.select_option('#workflow','team')
+        if not page.is_visible('#sample'):
+            page.click('#advanced > summary')
+        page.fill('#sample',sample)
+        page.click('#run')
+        page.wait_for_selector('#teamRows select')
+        assert '10 of 10' in page.inner_text('#overview')
+        page.click('#addAgent')
+        page.select_option('#profiles','Lead')
+        page.fill('#pass','a test passphrase')
+        page.click('#unlock')
+        page.wait_for_selector('#connectionStatus:has-text("Unlocked")')
+        page.click('#useConfig')
+        page.select_option('#agent-plan','1')
+        assert page.locator('#teamRows select').count()==11
+        assert '12 calls' in page.inner_text('#teamCost')
+        team=[]
+        def run_team(route):
+            messages=route.request.post_data_json
+            content=messages['messages'][1]['content']
+            n=len(team)
+            team.append((messages['model'],route.request.headers.get('authorization'),content))
+            answer='Revision '+str(n)+'\n<<<NOTES>>>\nNotes '+str(n)
+            if not n:
+                answer=json.dumps({'steps':[{'id':k,'focus':'Check '+k} for k in order]})
+            route.fulfill(json={'choices':[{'message':{'content':answer}}]},headers={'Access-Control-Allow-Origin':'*'})
+        page.route('http://127.0.0.1:1234/**',run_team)
+        page.click('#auto')
+        page.wait_for_selector('#finished',timeout=15000)
+        assert len(team)==12
+        for i,(model,key,text) in enumerate(team):
+            if i in (0,11):
+                assert (model,key)==('team-lead','Bearer lead-secret')
+                assert sample not in text and draft in text
+                continue
+            k=order[i-1]
+            assert (model,key)==('specialist','Bearer main-secret')
+            assert texts[k] in text
+            data=json.loads(text.split('Essay data:\n')[-1].split('\n')[0])
+            assert data['focus']=='Check '+k and len(data['priorNotes'])==i
+            assert (data['authorSamples']==sample)==(k in ('voice','style'))
+        assert json.loads(team[-1][2])['currentDraft']=='Revision 9'
+        assert page.input_value('#after')=='Revision 11' and page.input_value('#draft')==draft
         assert not errors,errors
-        print(width,'passed: 10 sources, chaining, manual steps, checksums and fallback')
+        print(width,'passed: 10 sources, chaining, manual steps, checksums, fallback and 12-call team')

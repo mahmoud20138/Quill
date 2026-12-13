@@ -7,6 +7,7 @@
   <a href="https://github.com/mahmoud20138/Quill/raw/refs/heads/main/index.html"><strong>Download editor</strong></a> &nbsp; · &nbsp;
   <a href="https://github.com/mahmoud20138/Quill/archive/refs/heads/main.zip"><strong>Get Windows launcher</strong></a> &nbsp; · &nbsp;
   <a href="#connect-a-local-llm-or-api">Connect a model</a> &nbsp; · &nbsp;
+  <a href="#multi-agent-review">Build a team</a> &nbsp; · &nbsp;
   <a href="#inspect-llm-activity">Inspect requests</a> &nbsp; · &nbsp;
   <a href="#the-ten-guides">Explore the guides</a>
 </p>
@@ -89,6 +90,27 @@ Quill appends `/models` and `/chat/completions`. Chat completions use a single J
 
 **Privacy and costs.** Use a trusted local copy. API keys stay in memory unless you explicitly save an encrypted profile. Quill sends the active key as a bearer credential to your selected provider, through your loopback launcher if used. It does not include keys in prompts. Avoid saving it in browser autofill. Never put credentials in the URL, source files or GitHub. A cloud review sends your essay and relevant sample to the chosen service. Full reviews may make ten large requests. Start with a short example and check your provider's pricing and limits.
 
+## Multi-agent review
+
+Give each review step its own model, or let one model play several roles. Quill runs the workflow in the browser. The same downloaded editor works with the local launcher and needs no LangGraph installation.
+
+1. Connect your main model in **Model settings** and paste your draft. Open **AI review**, choose **Multi-agent** under **Review type**, then click **Set up team**. For a short first run, choose **Light**.
+2. Pick an **AI orchestrator**. In any role’s menu, choose **+ Add model** to enter another model ID, change provider or unlock a saved profile. Click **Add to team** to assign it to that role. Other roles can now reuse it.
+3. Open **View destinations** and check the remaining call count, models and API addresses. **Preview & send one call** lets you approve just the next call and inspect the result. **Run team** continues through the whole list. Enable **Preview each LLM request before sending** in the main AI panel to approve each call individually.
+4. Follow progress in **LLM activity**. Review the comparison and **Completed steps and notes** to see each agent’s model, focus and feedback. Your draft changes only when you select **Apply revision**.
+
+![A Light review with separate models for planning, copy editing and proofreading](assets/team.webp)
+
+| Stage | What happens |
+| --- | --- |
+| Plan | The orchestrator reads the original and selected tasks, orders the specialists and gives each a specific focus. Quill validates the role list and keeps the model assignments you chose. |
+| Specialists | Each selected specialist runs once, in sequence, with its guide, the original, the latest draft and earlier notes. Only the voice and style roles receive the writing sample directly. Later notes can reflect it. |
+| Final review | The orchestrator compares the team's draft and notes with the original, reconciles edits and returns a revision for your approval. |
+
+**Call budget.** Light uses two specialists and two orchestrator calls. All ten specialists with orchestration use twelve calls. Choose **Off · fixed order** in the orchestrator menu to skip both orchestrator calls and retain per-step model selection. Provider charges and context limits apply to each request. Quick, Full and detector-based Auto review continue to use the main model.
+
+**Recovery and privacy.** Stop and resume while the review is open. A failed step pauses the run. Inspect the response, then retry that step or change a pending specialist’s model. If planning fails, you can switch to fixed order. If final review fails, choose **Compare without final review** to inspect the last specialist draft. An interrupted request may still be billed. Closing the review discards unfinished work. Team assignments stay in this tab until you reset them, change the main connection, disconnect or reload. Saved encrypted profiles remain separate.
+
 ## Inspect LLM activity
 
 Open **LLM activity** at the top of Quill or click the activity line during a review. Choose a call from the list and switch between **Request** and **Response**. The panel shows the destination, model, status, elapsed time and any token counts the provider supplies. Use **JSON** for the request body or a summary of the reply. **Copy view** copies the selected text.
@@ -102,7 +124,7 @@ Open **LLM activity** at the top of Quill or click the activity line during a re
 
 ![An example prompt and reply in the LLM activity panel using a simulated local model](assets/activity.webp)
 
-Preview applies to Quick, Full and Auto review editing calls. Model discovery, **Test model**, custom prompts and Sapling scans have their own send buttons. Auto review can send its initial scan to Sapling before the first editing preview. Cancelling a preview prevents that model request. Stopping a request already sent may still incur charges. Quill does not automatically retry failed requests or apply interrupted replies.
+Preview applies to Quick, Full, Multi-agent and Auto review model calls. Model discovery, **Test model**, custom prompts and Sapling scans have their own send buttons. Auto review can send its initial scan to Sapling before the first editing preview. Cancelling a preview prevents that model request. Stopping a request already sent may still incur charges. Quill does not automatically retry failed requests or apply interrupted replies.
 
 **Keep your drafts private.** The panel keeps the latest 20 model calls and previews in memory in this tab, including draft text and writing samples. Closing the review leaves these entries available. **Clear history**, disconnecting or reloading removes them. Quill excludes request headers, masks configured keys in the activity view and displays selected response fields. Check copied text for sensitive details before sharing it.
 
@@ -137,6 +159,7 @@ Eight guides ship inside the editor. Quill requests the other two original SKILL
 | --- | --- |
 | **Manual review and prompts → Copy this step** | Use any chat. Paste the prompt there, then paste its response back in Quill. Click **Use response and continue**. |
 | **Manual review and prompts → Copy all in one prompt** | Use a chat with a large context window. The prompt includes the remaining guides and essay. Review the result in that chat and transfer the revision manually. |
+| **Multi-agent → Set up team** | Assign a different model to each step and optionally use an AI orchestrator to plan and review the edits. |
 | **Run steps** | Automate one request per selected guide using your configured local or cloud provider. |
 | **Advanced options → Copy short prompt** | Get a compact summary of the selected steps without loading the full guides. |
 
@@ -198,6 +221,7 @@ python test_detection.py
 python test_auto_review.py
 python test_connections.py
 python test_activity.py
+python test_agents.py
 python test_profiles.py
 python test_launcher.py
 git submodule update --init upstream/style upstream/reader
@@ -206,7 +230,7 @@ python test_review.py
 
 To build a personal offline copy with all ten main guides, initialize the two submodules above and run `python generate.py --local-guides`. Open `Quill-local.html` locally. This file is ignored by Git. Check upstream permissions before redistributing it. The full-review test uses pinned source files and a simulated model to verify prompt contents, step order, response handling and fallback behavior.
 
-The activity tests use intercepted requests and a local streaming server. They require no account, API key or running model.
+The team tests cover role assignments, ordering, per-provider credentials, invalid plans, retries, cancellation and a twelve-call run with the original guides. The activity tests use intercepted requests and a local streaming server. They require no account, API key or running model.
 
 The generator rebuilds both `index.html` and `SKILL.md`. Only the tests need Playwright. They cover the example, suggested edits, undo, three review levels, prompt contents and text downloads at mobile and desktop widths. Set `CHROMIUM_PATH` to use an existing Chromium executable.
 

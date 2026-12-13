@@ -58,7 +58,7 @@ async function profileAction(action){
       if(!$('settings').open)return
       localStorage.setItem(id,JSON.stringify({salt:[...salt],iv:[...iv],data:[...new Uint8Array(data)]}))
       profiles(name)
-      configMessage('Encrypted profile saved. Choose Use model to connect.')
+      configMessage('Encrypted profile saved. Choose '+$('useConfig').textContent+' to connect.')
     }else{
       let target
       try{
@@ -74,7 +74,7 @@ async function profileAction(action){
       $('model').value=target.model
       $('token').value=target.key
       readSettings()
-      configMessage('Unlocked. Check the destination, then choose Use model.')
+      configMessage('Unlocked. Check the destination, then choose '+$('useConfig').textContent+'.')
     }
     $('pass').value=''
   }catch(e){
