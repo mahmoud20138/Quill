@@ -1,0 +1,1 @@
+Read the revised essay once as the intended reader. State the thesis in one sentence. Try to answer “What evidence supports this?” and “What would change the conclusion?” using the essay alone. Identify the first place the reader must guess. Ask the author one precise question about it. Label this a simulated reading and avoid claims about real readers.

@@ -1,0 +1,12 @@
+[
+["voice","Voice profile","Infer vocabulary, formality and sentence rhythm from the author's sample, or use the draft itself. Keep the profile provisional."],
+["style","Style match","Keep characteristic phrasing. Do not import sample facts or imitate mistakes."],
+["coach","Writing coach","Identify the central claim and the weakest logical step. Ask a specific question if the intended meaning is unclear."],
+["essay","Essay structure","Check thesis, evidence, interpretation, counterarguments and conclusion. Flag missing support. Reorder only in Deep mode."],
+["academic","Academic precision","Preserve distinctions between association and cause, possibility and certainty. Keep every limitation."],
+["humanizer","Natural phrasing","Replace inflated or generic language with concrete wording grounded in the draft. Keep personal details exactly as supplied."],
+["concise","Conciseness","Trim repetition, formulaic transitions and empty setup when meaning is unchanged. Avoid rigid bans on punctuation or words."],
+["copy","Copy editing","Check names, consistent terminology, spelling conventions and paragraph flow. Distinguish optional edits from errors."],
+["proof","Proofreading","Check grammar, repeated words, punctuation, abbreviations, units and references. Flag uncertain technical corrections."],
+["reader","Reader review","Summarize the thesis as a first-time reader and flag one unanswered question if necessary."]
+]

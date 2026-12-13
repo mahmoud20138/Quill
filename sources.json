@@ -1,0 +1,72 @@
+[
+  {
+    "module": "humanizer",
+    "repo": "https://github.com/blader/humanizer",
+    "commit": "a7d8ee075f06e624024beac0d4485b179a5e16ab",
+    "source": "./SKILL.md",
+    "distribution": "upstream guide.md with notices"
+  },
+  {
+    "module": "voice",
+    "repo": "https://github.com/synthesisengineering/synthesis-skills",
+    "commit": "bbeeb939745fdd37b5474efde6de89339d10acc8",
+    "source": "skills/synthesis-voice-profiler/SKILL.md",
+    "distribution": "upstream guide.md with notices"
+  },
+  {
+    "module": "academic",
+    "repo": "https://github.com/heise3/academic-deai",
+    "commit": "f9dedf541c897a54c5de593f9144be892da15dce",
+    "source": "./SKILL.md",
+    "distribution": "upstream guide.md with notices"
+  },
+  {
+    "module": "concise",
+    "repo": "https://github.com/hardikpandya/stop-slop",
+    "commit": "8da1f030185bdfe8471220585162991eaeb970e9",
+    "source": "./SKILL.md",
+    "distribution": "upstream guide.md with notices"
+  },
+  {
+    "module": "essay",
+    "repo": "https://github.com/SkillMedev/skills",
+    "commit": "97a13607d669157a4a16d5ba79b77f208319f7b9",
+    "source": "skills/academic-essay/SKILL.md",
+    "distribution": "upstream guide.md with notices"
+  },
+  {
+    "module": "proof",
+    "repo": "https://github.com/JakobThumm/proofreading",
+    "commit": "cf2f0d716e7b98434609d2621af4e3b6acd690e2",
+    "source": "./SKILL.md",
+    "distribution": "upstream guide.md with notices"
+  },
+  {
+    "module": "coach",
+    "repo": "https://github.com/nadiem99/claude-writing-skills",
+    "commit": "5b52111e1bd30e93643929f17155e82aa26f771f",
+    "source": "skills/pipeline/coach/SKILL.md",
+    "distribution": "upstream guide.md with notices"
+  },
+  {
+    "module": "style",
+    "repo": "https://github.com/codejunkie99/prompt-skills",
+    "commit": "cc032f09b09fd899bb7ab05ed3d73dc840da398b",
+    "source": "writing/style-mimic/SKILL.md",
+    "distribution": "original replacement"
+  },
+  {
+    "module": "copy",
+    "repo": "https://github.com/TerminalSkills/skills",
+    "commit": "7e76370418c652bea0e656b351cdc1644b446fee",
+    "source": "skills/copy-editing/SKILL.md",
+    "distribution": "upstream guide.md with notices"
+  },
+  {
+    "module": "reader",
+    "repo": "https://github.com/anthropics/skills",
+    "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+    "source": "skills/doc-coauthoring/SKILL.md",
+    "distribution": "original replacement"
+  }
+]

@@ -1,0 +1,30 @@
+[submodule "humanizer"]
+	path = upstream/humanizer
+	url = https://github.com/blader/humanizer.git
+[submodule "voice"]
+	path = upstream/voice
+	url = https://github.com/synthesisengineering/synthesis-skills.git
+[submodule "academic"]
+	path = upstream/academic
+	url = https://github.com/heise3/academic-deai.git
+[submodule "concise"]
+	path = upstream/concise
+	url = https://github.com/hardikpandya/stop-slop.git
+[submodule "essay"]
+	path = upstream/essay
+	url = https://github.com/SkillMedev/skills.git
+[submodule "proof"]
+	path = upstream/proof
+	url = https://github.com/JakobThumm/proofreading.git
+[submodule "coach"]
+	path = upstream/coach
+	url = https://github.com/nadiem99/claude-writing-skills.git
+[submodule "style"]
+	path = upstream/style
+	url = https://github.com/codejunkie99/prompt-skills.git
+[submodule "copy"]
+	path = upstream/copy
+	url = https://github.com/TerminalSkills/skills.git
+[submodule "reader"]
+	path = upstream/reader
+	url = https://github.com/anthropics/skills.git
