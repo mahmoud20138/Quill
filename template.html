@@ -1,18 +1,54 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Quill · Essay editor</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#193835;font:16px/1.5 system-ui}main{max-width:1160px;margin:auto;padding:0 5% 60px}nav,header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}nav{padding:23px 0;border-bottom:1px solid #cad4ca}b{font: bold 30px Georgia;letter-spacing:-1px}small,#count{color:#506964;font-size:14px}h1{font:normal clamp(36px,5vw,62px)/1.1 Georgia;letter-spacing:-1.6px;margin:36px 0 14px}p{margin:6px 0 16px}section{display:grid;grid-template-columns:1.55fr 1fr;gap:20px;margin-top:24px}article,aside,dialog{border:1px solid #d7ddd5;border-radius:18px;padding:22px;background:white;min-width:0}aside{background:#e9f0e8}button,select,a{font:600 14px system-ui;color:#164d42;background:white;border:1px solid #c7d5cc;border-radius:9px;padding:11px 14px;cursor:pointer;text-decoration:none}button:hover,a:hover{box-shadow:0 0 0 2px #9cc9ae}.primary{background:#14584d;color:white;border-color:#14584d}textarea{display:block;width:100%;resize:vertical;border:none;font:19px/1.7 Georgia;background:transparent;color:inherit;padding:12px 2px;min-height:110px}#draft{height:350px}summary{cursor:pointer;font-weight:600;padding:12px 0}details{border-top:1px solid #cbd8cf;margin-top:16px}h2{font:normal 27px Georgia;margin:0 0 12px}.card{background:white;padding:14px;border-radius:12px;margin:12px 0;overflow-wrap:anywhere}.card button{margin-top:8px}#results{max-height:315px;overflow:auto}#msg{color:#155a49;font-weight:600}dialog{width:min(600px,95%);color:inherit}dialog::backdrop{background:#14393166}#prompt{font:14px/1.5 system-ui;height:40vh;border:1px solid #ddd;padding:10px;margin-bottom:12px}label{display:block;margin:6px 0}input{accent-color:#14584d} @media(max-width:740px){section{grid-template-columns:1fr}#draft{height:230px}article,aside{padding:16px}}
+#full{width:100%;margin:12px 0 7px}button:disabled{opacity:.55;cursor:default}
+#review{width:min(800px,96%);max-height:92vh;overflow:auto}
+#review textarea,#model{font:15px/1.5 system-ui;border:1px solid #aac1ba;border-radius:8px;padding:10px;width:100%;box-sizing:border-box}
+#review textarea{height:24vh;margin:10px 0}#review summary{font-size:15px}
+#review pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto}
+#review progress{width:100%;accent-color:#14584d}#notice{color:#8b3e11}
+#review button{margin:4px 0}#review [hidden]{display:none}#inventory{line-height:1.9}
 </style>
 <main><nav><b>✎ Quill</b><small>Free · Works offline · No account</small></nav>
-<h1>Keep your voice.</h1><p>Check an English draft here, or prepare a deeper review for your preferred AI chat.</p>
+<h1>Keep your voice.</h1><p>Check English wording offline or run a guided review with your own AI model.</p>
 <section><article><header><strong>Your essay</strong><button id=example>Try an example</button></header>
 <textarea aria-label="Your essay" id=draft dir=auto placeholder="Paste or write your essay here…" spellcheck=true></textarea>
 <div class=row><span id=count></span><button id=undo>Undo</button><button id=save>Save text</button><button id=check class=primary>Check draft</button></div>
-<details><summary>Add a writing sample for AI review</summary><small>Optional. Use your own earlier writing.</small><textarea id=sample dir=auto aria-label="Writing sample" placeholder="Paste a sample here…"></textarea></details></article>
+<details><summary>Add a writing sample for AI review</summary><small>Optional. Paste up to three samples of your own writing, separated by blank lines.</small><textarea id=sample dir=auto aria-label="Writing sample" placeholder="Paste a sample here…"></textarea></details></article>
 <aside><h2>Editing notes</h2><div id=results aria-live=polite>Choose Check draft for local suggestions on repetition, wordiness and long sentences.</div>
 <details open><summary>AI review</summary><div class=row><label for=mode>Editing level</label><select id=mode><option>Light</option><option selected>Balanced</option><option>Deep</option></select></div><p id=hint></p>
 <details><summary id=total></summary><div id=stages></div></details>
-<button id=prepare class=primary>Prepare AI review ↗</button><p><small>Preview and copy a prompt. Nothing is sent automatically.</small></p></details></aside></section><p id=msg role=status></p>
-<dialog id=modal><header><h2>Review your prompt</h2><button id=closeBtn>Close</button></header><p>Copy this into a chat you trust. It includes your draft and any sample shown below. Check the service’s privacy terms before pasting.</p><textarea readonly id=prompt aria-label="Review prompt"></textarea><div class=row><button class=primary id=copy>Copy prompt</button><a href="https://chatgpt.com/" target=_blank rel=noopener>Open ChatGPT ↗</a></div><p id=statusText role=status></p></dialog></main>
+<button id=full class=primary>Start full review →</button>
+<p><small>Uses the complete selected guides. Downloads two public guides from GitHub if selected. Your essay stays here until you choose a model or paste a prompt.</small></p>
+<button id=prepare>Copy-ready short prompt</button>
+<details><summary>Guide credits and licenses</summary><pre id=licenses style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre></details></details></aside></section><p id=msg role=status></p>
+<dialog id=modal><header><h2>Review your prompt</h2><button id=closeBtn>Close</button></header><p>Copy this into a chat you trust. It includes your draft and any sample shown below. Check the service’s privacy terms before pasting.</p><textarea readonly id=prompt aria-label="Review prompt"></textarea><div class=row><button class=primary id=copy>Copy prompt</button><a href="https://chatgpt.com/" target=_blank rel=noopener>Open ChatGPT ↗</a></div><p id=statusText role=status></p></dialog><dialog id=review>
+<header><h2>Full review</h2><button id=exitReview>Close</button></header><small>Closing ends the current review. Apply or copy your revision first.</small>
+<p id=overview role=status></p>
+<div id=imports></div><details><summary>Guide sources</summary><div id=inventory></div></details>
+<p id=notice role=alert></p>
+<div id=work hidden>
+<progress id=meter></progress>
+<h3 id=current></h3>
+<div id=active>
+<p>Copy this step into your AI chat, then paste its response below. Use a fresh chat for each step if space is limited.</p>
+<div class=row><button id=one class=primary>Copy this step</button><button id=all>Copy all in one prompt</button></div>
+<small id=size></small>
+<details><summary>Preview this step</summary><textarea id=stageText readonly aria-label="Current instructions"></textarea></details>
+<details id=automatic><summary>Run remaining steps on a local model</summary>
+<p>Start an OpenAI-compatible server on your computer. Each step sends the draft, prior edits, notes and relevant sample to the selected local server. Use a trusted server with enough context.</p>
+<label>Server <select id=port><option>1234</option><option>8080</option><option>11434</option></select></label>
+<label>Model ID <input id=model placeholder="Exact model ID from your local server"></label>
+<button id=auto>Run on this computer</button> <button id=stop hidden>Stop</button></details>
+<label for=reply>Response for this step</label><textarea id=reply dir=auto placeholder="Paste the AI response here"></textarea>
+<button id=advance class=primary>Use response and continue</button>
+</div>
+<div id=finished hidden><p>Compare the proposed revision with the original. Check evidence, quotations and citations before applying.</p>
+<details><summary>Original draft</summary><pre id=before></pre></details>
+<label for=after>Proposed revision</label><textarea id=after dir=auto></textarea>
+<p id=guard></p><button id=apply class=primary>Apply revision</button></div>
+<details id=logPanel><summary>Completed steps and notes</summary><div id=log></div></details>
+</div></dialog></main>
 <script>
 const stages=STAGES_DATA,rules=RULES_DATA,$=id=>document.getElementById(id),d=$('draft'),historyList=[]
 function update(){ $('count').textContent=(d.value.match(/\S+/g)||[]).length+' words';$('undo').disabled=!historyList.length;$('results').textContent='Check your draft to see suggestions.';$('msg').textContent=''}
@@ -37,4 +73,5 @@ $('prepare').onclick=()=>{if(!valid())return;if(!selected().length){$('msg').tex
 $('prompt').value=rules+'\nMode: '+$('mode').value+'\n'+selected().map(([k,t,s])=>t+' — '+s).join('\n')+'\nInput data:\n'+JSON.stringify({draft:d.value,sample:selected().some(([k])=>['voice','style'].includes(k))?$('sample').value:''},null,2);$('statusText').textContent='';$('modal').showModal()}
 $('closeBtn').onclick=()=>$('modal').close()
 $('copy').onclick=async()=>{let p=$('prompt');p.select();try{await navigator.clipboard.writeText(p.value);$('statusText').textContent='Copied. Paste into your chat.'}catch{$('statusText').textContent=document.execCommand('copy')?'Copied. Paste into your chat.':'Select and copy the highlighted text manually.'}}
-</script></html>
+</script>
+<script>ENGINE_CODE</script></html>

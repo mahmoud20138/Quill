@@ -53,7 +53,8 @@
     "repo": "https://github.com/codejunkie99/prompt-skills",
     "commit": "cc032f09b09fd899bb7ab05ed3d73dc840da398b",
     "source": "writing/style-mimic/SKILL.md",
-    "distribution": "original replacement"
+    "distribution": "Verified runtime download with original Quill fallback",
+    "sha256": "a2879add4ed7a1173cf57f5b3e0b5e37a39a7438bcb12f46dcd1b63df33a643b"
   },
   {
     "module": "copy",
@@ -67,6 +68,7 @@
     "repo": "https://github.com/anthropics/skills",
     "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
     "source": "skills/doc-coauthoring/SKILL.md",
-    "distribution": "original replacement"
+    "distribution": "Verified runtime download with original Quill fallback",
+    "sha256": "2e47d78846faeea4a56e9809c52700087a15a2155a3f293a3efbaded81398ef4"
   }
 ]
