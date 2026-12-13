@@ -55,6 +55,7 @@ with sync_playwright() as pw:
     p.click('#quick')
     p.wait_for_selector('#finished')
     assert p.input_value('#after')=='Revised sentence.'
+    assert p.text_content('#before')=='Private essay text' and p.text_content('#revised')=='Revised sentence.'
     assert 'Private essay' in str(calls[-1][2])
     p.click('#apply')
     p.click('#undo')

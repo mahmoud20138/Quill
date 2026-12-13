@@ -36,10 +36,44 @@ main>p:first-of-type{max-width:100%;font-size:15px}
 nav b{font-size:29px;gap:5px}nav img{width:36px;height:36px}
 nav{padding:13px 0}h1{margin-top:22px}#config{padding:9px 11px}
 }
+#review:has(#finished:not([hidden])){width:min(1080px,96%)}
+#review:has(#finished:not([hidden])) :is(#meter,#inventoryWrap,#imports){display:none}
+#review:has(#finished:not([hidden])) #current{margin:12px 0}
+#review:has(#finished:not([hidden])) #logPanel:has(#log:empty){display:none}
+#diffViews,.stats{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#diffViews{margin:12px 0 8px}
+#diffViews button[aria-pressed=true]{background:#074749;color:#fff;border-color:#074749}
+.stats span{font:600 13px system-ui;padding:6px 10px;border-radius:7px}
+#differenceCount{background:#f2f2ea}
+#splitDiff{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pane{min-width:0;border:1px solid #d1ded9;background:#fffefa;border-radius:12px;overflow:hidden}
+.pane header{padding:12px 15px;background:#f9f1ef;border-bottom:1px solid #ebded9;font-weight:600}
+.pane+ .pane header{background:#eaf6ef;border-color:#c8e2d4}
+.prose,.editRow>div{white-space:pre-wrap;overflow-wrap:anywhere;font:18px/1.7 Georgia,serif}
+.prose{padding:16px}
+#splitDiff,#inlineDiff,#editList{max-height:39vh;overflow:auto}
+#inlineDiff,#editList{border-radius:12px;border:1px solid #d1ded9;background:#fffefa}
+#editList{padding:0 14px}
+.editRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0}
+.editRow+.editRow{border-top:1px solid #d1ded9}
+#review .editRow button{padding:7px 10px;font-size:13px}
+del,#removedCount{background:#fbe0df;color:#902e31}
+ins,#addedCount{background:#cdf2db;color:#12553c}
+ins,del{border-radius:3px;text-decoration-thickness:1.5px}
+ins{text-underline-offset:3px}
+.spaceEdit:before{content:attr(data-symbol);font:14px monospace}
+#inlineDiff del+ins{margin-inline-start:4px}
+#review #resetBase{font-size:13px;padding:6px 10px;margin:0 0 12px}
+#review #after{height:16vh;min-height:96px;margin:3px 0}
+#guard{font-size:14px;color:#526762}
+#compare{color:#07504d;background:#eef5ee}
+@media(max-width:740px){#splitDiff{grid-template-columns:1fr;max-height:none}#review{padding:14px}
+#diffViews button{font-size:12px;padding:9px 7px}#diffViews{gap:4px}
+.prose{padding:12px;font-size:16px}.stats span{font-size:12px;padding:5px 7px}}
 </style>
 <main><nav><b><img alt="" width="44" height="44" src="assets/quill.png">Quill</b><button id=config>Connect model</button></nav>
 <h1>Keep your <em>voice.</em></h1><p>Check English wording offline or run a guided review with your own AI model.</p>
-<section><article><header><strong>Your essay</strong><button id=example>Try an example</button></header>
+<section><article><header><strong>Your essay</strong><button id=compare>Compare drafts</button><button id=example>Try an example</button></header>
 <textarea aria-label="Your essay" id=draft dir=auto placeholder="Paste or write your essay here…" spellcheck=true></textarea>
 <div class=row><span id=count></span><button id=undo>Undo</button><button id=save>Save text</button><button id=check class=primary>Check draft</button></div>
 <details><summary>Add a writing sample for AI review</summary><small>Optional. Paste up to three samples of your own writing, separated by blank lines.</small><textarea id=sample dir=auto aria-label="Writing sample" placeholder="Paste a sample here…"></textarea></details></article>
@@ -52,9 +86,9 @@ nav{padding:13px 0}h1{margin-top:22px}#config{padding:9px 11px}
 <button id=prepare>Copy-ready short prompt</button>
 <details><summary>Guide credits and licenses</summary><pre id=licenses style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre></details></details></aside></section><p id=msg role=status></p>
 <dialog id=modal><header><h2>Review your prompt</h2><button id=closeBtn>Close</button></header><p>Copy this into a chat you trust. It includes your draft and any sample shown below. Check the service’s privacy terms before pasting.</p><textarea readonly id=prompt aria-label="Review prompt"></textarea><div class=row><button class=primary id=copy>Copy prompt</button><a href="https://chatgpt.com/" target=_blank rel=noopener>Open ChatGPT ↗</a></div><p id=statusText role=status></p></dialog><dialog id=review>
-<header><h2>Full review</h2><button id=exitReview>Close</button></header><small>Closing ends the current review. Apply or copy your revision first.</small>
-<p id=overview role=status></p>
-<div id=imports></div><details><summary>Guide sources</summary><div id=inventory></div></details>
+<header><h2 id=reviewTitle>Full review</h2><button id=exitReview>Close</button></header><small>Closing ends the current review. Apply or copy your revision first.</small>
+<p id=overview role=status></p><button id=resetBase hidden>Use current draft as original</button>
+<div id=imports></div><details id=inventoryWrap><summary>Guide sources</summary><div id=inventory></div></details>
 <p id=notice role=alert></p>
 <div id=work hidden>
 <progress id=meter></progress>
@@ -71,9 +105,17 @@ nav{padding:13px 0}h1{margin-top:22px}#config{padding:9px 11px}
 <label for=reply>Response for this step</label><textarea id=reply dir=auto placeholder="Paste the AI response here"></textarea>
 <button id=advance class=primary>Use response and continue</button>
 </div>
-<div id=finished hidden><p>Compare the proposed revision with the original. Check evidence, quotations and citations before applying.</p>
-<details><summary>Original draft</summary><pre id=before></pre></details>
-<label for=after>Proposed revision</label><textarea id=after dir=auto></textarea>
+<div id=finished hidden>
+<div class=stats role=status><span id=differenceCount></span><span id=removedCount></span><span id=addedCount></span></div>
+<div id=diffViews role=group aria-label="Compare versions">
+<button data-view=splitDiff>Old vs new</button><button data-view=inlineDiff>Inline</button><button data-view=editList>Changes only</button>
+</div>
+<div id=splitDiff>
+<div class=pane><header>Original <small id=oldCount></small></header><div class=prose id=before dir=auto></div></div>
+<div class=pane><header>Revised <small id=newCount></small></header><div class=prose id=revised dir=auto></div></div>
+</div>
+<div id=inlineDiff class=prose dir=auto hidden></div><div id=editList hidden></div>
+<label for=after><strong>Edit the new version</strong></label><textarea id=after dir=auto placeholder="Paste or edit the revision here"></textarea>
 <p id=guard></p><button id=apply class=primary>Apply revision</button></div>
 <details id=logPanel><summary>Completed steps and notes</summary><div id=log></div></details>
 </div></dialog><dialog id=settings aria-labelledby=settingsTitle>
@@ -91,13 +133,15 @@ nav{padding:13px 0}h1{margin-top:22px}#config{padding:9px 11px}
 </dialog></main>
 <script>
 const stages=STAGES_DATA,rules=RULES_DATA,$=id=>document.getElementById(id),d=$('draft'),historyList=[]
+let baseline=null
+function rememberDraft(){historyList.push({text:d.value,baseline})}
 function update(){ $('count').textContent=(d.value.match(/\S+/g)||[]).length+' words';$('undo').disabled=!historyList.length;$('results').textContent='Check your draft to see suggestions.';$('msg').textContent=''}
-d.oninput=()=>{historyList.length=0;update()}
+d.oninput=()=>{if(!d.value)baseline=null;historyList.length=0;update()}
 function valid(){if(d.value.trim())return true;$('msg').textContent='Add your essay first.';d.focus();return false}
-$('example').onclick=()=>{historyList.push(d.value);d.value='In order to understand how students revise, I asked them to keep a journal. The the entries showed that students often changed their introductions after writing the conclusion.\n\nDue to the fact that only six students responded, these observations are preliminary.';check()}
-$('undo').onclick=()=>{if(historyList.length)d.value=historyList.pop();update();if(d.value.trim())check()}
-function check(){update();if(!valid())return;let r=$('results'),t=d.value;r.replaceChildren()
-function note(m,why,replacement){let a=document.createElement('div');a.className='card';a.textContent=why+' · “'+m[0].trim().slice(0,72)+'”';if(replacement){let b=document.createElement('button');b.textContent='Use “'+replacement+'”';b.onclick=()=>{if(t!==d.value)return;historyList.push(t);d.value=t.slice(0,m.index)+replacement+t.slice(m.index+m[0].length);check()};a.append(document.createElement('br'),b)}r.append(a)}
+$('example').onclick=()=>{rememberDraft();baseline=null;d.value='In order to understand how students revise, I asked them to keep a journal. The the entries showed that students often changed their introductions after writing the conclusion.\n\nDue to the fact that only six students responded, these observations are preliminary.';check()}
+$('undo').onclick=()=>{if(historyList.length){const prev=historyList.pop();d.value=prev.text;baseline=prev.baseline}update();if(d.value.trim())check()}
+function check(){update();if(!valid())return;baseline??=d.value;let r=$('results'),t=d.value;r.replaceChildren()
+function note(m,why,replacement){let a=document.createElement('div');a.className='card';a.textContent=why+' · “'+m[0].trim().slice(0,72)+'”';if(replacement){let b=document.createElement('button');b.textContent='Use “'+replacement+'”';b.onclick=()=>{if(t!==d.value)return;rememberDraft();baseline??=t;d.value=t.slice(0,m.index)+replacement+t.slice(m.index+m[0].length);check()};a.append(document.createElement('br'),b)}r.append(a)}
 for(let m of t.matchAll(/\b(the|an|a|of|in|and|to|is|for|that|with|on)[ \t]+\1\b/gi))note(m,'Possible repetition',m[1])
 for(let [p,v] of [['in order to','to'],['due to the fact that','because'],['at this point in time','now'],['has the ability to','can'],['a large number of','many'],['in the event that','if'],['for the purpose of','for']])for(let m of t.matchAll(new RegExp('\\b'+p+'\\b','gi')))note(m,'Shorter wording',/^[A-Z]/.test(m[0])?v[0].toUpperCase()+v.slice(1):v)
 for(let m of t.matchAll(/[^.!?\n]+/g))if(m[0].trim().split(/\s+/).length>34)note(m,'Consider splitting this sentence')

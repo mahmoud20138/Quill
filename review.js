@@ -52,9 +52,12 @@ function reviewWarning(){
   $('guard').textContent=list(session.original)!==list($('after').value)?
     'Check changes to numbers, quoted passages or citation markers.':'No changes detected in the checked numbers, quotes and citation markers. Verify the meaning yourself.'
 }
-$('after').oninput=reviewWarning
+
 function render(){
   const s=session,g=s.list[s.i]
+  $('reviewTitle').textContent=s.manual?'Compare drafts':(s.list[0]?.key==='quick'?'Quick edit':'Full review')
+  $('current').hidden=!!s.manual
+  $('resetBase').hidden=!s.manual||s.original===d.value
   for(const file of $('imports').querySelectorAll('input'))file.disabled=!!controller||s.list.findIndex(x=>'load-'+x.key===file.id)<s.i
   updateConnection()
   $('meter').max=s.list.length
@@ -70,7 +73,9 @@ function render(){
   if(!g){
     $('current').textContent='Review complete'
     $('after').value=s.draft
-    $('before').textContent=s.original
+    setView('splitDiff')
+    showComparison()
+    $('review').scrollTop=0
     reviewWarning()
     $('logPanel').open=true
     return
@@ -198,10 +203,11 @@ $('auto').onclick=async()=>{
 }
 $('stop').onclick=()=>controller?.abort()
 $('exitReview').onclick=()=>$('review').close()
-$('review').onclose=()=>{controller?.abort();controller=null;busy(false);session=null}
+$('review').onclose=()=>{$('reviewTitle').textContent='Full review';$('resetBase').hidden=true;controller?.abort();controller=null;busy(false);session=null}
 $('apply').onclick=()=>{
   if(!$('after').value.trim()){note('The proposed revision is empty.');return}
-  historyList.push(d.value)
+  rememberDraft()
+  baseline=session.original
   d.value=$('after').value
   update()
   $('review').close()

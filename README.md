@@ -31,6 +31,18 @@ Quill helps you revise an essay while keeping your own voice. Open the free HTML
 
 The local checker looks for selected repeated words, seven wordy expressions and sentences longer than 34 words. It uses simple English rules, so read each suggestion in context. It cannot verify facts, sources or the quality of an argument.
 
+## Compare drafts
+
+Click **Compare drafts** to paste a second version or inspect the offline edits you accepted after **Check draft**. Choose **Use current draft as original** to start a fresh comparison. Quick AI edits and full reviews open the same view automatically. Comparison runs locally without calling an AI model.
+
+![Quill showing the original and revised versions of an essay with three highlighted changes](assets/comparison.webp)
+
+- **Old vs new** shows both drafts, with removed words struck through in red and additions underlined in green.
+- **Inline** shows edits in context. **Changes only** lists individual edits with a **Revert** button for each one.
+- Edit the new version to update the comparison. Choose **Apply revision** to put it in the editor, or **Close** to keep your current draft.
+
+Counts describe text changes, not writing quality. Punctuation and spacing can change without altering word counts. For very large rewrites, Quill may highlight whole drafts to keep the editor responsive.
+
 ## Connect a local LLM or API
 
 **On Windows**, [download the ZIP](https://github.com/mahmoud20138/Quill/archive/refs/heads/main.zip), extract it and double-click **Start-Quill.cmd** with Python 3.10+ installed. On macOS or Linux run `python3 launch.py`. Keep the terminal open while editing. The launcher uses the Python standard library and serves Quill only on your computer. It does not install or start a model.
@@ -132,6 +144,7 @@ python generate.py
 python -m pip install playwright
 python -m playwright install chromium
 python test.py
+python test_compare.py
 python test_connections.py
 git submodule update --init upstream/style upstream/reader
 python test_review.py
@@ -142,6 +155,8 @@ To build a personal offline copy with all ten main guides, initialize the two su
 The generator rebuilds both `index.html` and `SKILL.md`. Only the tests need Playwright. They cover the example, suggested edits, undo, three review levels, prompt contents and text downloads at mobile and desktop widths. Set `CHROMIUM_PATH` to use an existing Chromium executable.
 
 ## Credits and license
+
+Word comparison uses [jsdiff 8.0.3](https://github.com/kpdecker/jsdiff) under the [BSD 3-Clause license](vendor/jsdiff-LICENSE).
 
 [Quill emblem](assets/quill.png) · [Repository banner](assets/banner.webp) · [Agent instructions](SKILL.md) · [Source credits](sources.json)
 

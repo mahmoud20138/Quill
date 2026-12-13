@@ -62,6 +62,7 @@ with sync_playwright() as pw:
             assert bool(data['authorSamples'])==(k in ('voice','style'))
             if i==5: assert data['currentDraft']=='Draft 5'
         assert page.input_value('#after')=='Draft 9'
+        assert page.text_content('#before')==draft and page.text_content('#revised')=='Draft 9'
         assert 'Check changes' in page.inner_text('#guard')
         page.click('#apply')
         assert page.input_value('#draft')=='Draft 9'
