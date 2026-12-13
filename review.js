@@ -85,7 +85,8 @@ function render(){
   $('size').textContent='This step: '+$('stageText').value.length.toLocaleString()+' characters. All remaining: '+combined(s).length.toLocaleString()+'. Check your model’s context limit.'
   $('reply').value=''
 }
-$('full').onclick=async()=>{
+async function fullReview(){
+  $('manual').open=!connection
   if(!valid())return
   const picks=selected()
   if(!picks.length){$('msg').textContent='Select a review step first.';return}
@@ -196,6 +197,7 @@ $('auto').onclick=async()=>{
       accept($('reply').value)
     }
   }catch(e){
+    if(session===s&&$('reply').value)$('manual').open=true
     if(session===s)note(c.signal.aborted?'Stopped. Resume when ready.':e.message+' Adjust connection settings or continue manually.')
   }finally{
     if(controller===c){controller=null;busy(false)}

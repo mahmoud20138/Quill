@@ -52,9 +52,9 @@ You can also open **index.html** directly without Python. Some servers block req
 1. Click **Connect model** at the top of Quill. Choose a provider below.
 2. For a local model, start its API server and load a model. For a cloud service, enter your own API key. Check the displayed destination before entering a key.
 3. Click **Load models** and select a chat model in **Model ID**, or type its exact ID. Some providers allow chat requests without listing models.
-4. Click **Test model**. Quill sends only “Reply with OK.” This is a real inference request and may incur a small charge. Click **Use model** when ready.
-5. Paste an essay and choose **Quick AI edit** for one request. For full guides choose **Start full review → Run with a connected model → Run remaining steps**. Review the proposed text before applying it.
-6. Choose **Model settings → Disconnect** to drop the active connection. Reloading also clears it. Closing settings without saving keeps your previous connection.
+4. Click **Test model**. Quill sends only “Reply with OK.” This is a real inference request and may incur a small charge. Optionally save the connection as described below. Click **Use model** when ready.
+5. Paste an essay and select **Quick → Review draft** for one request. For the full guides select **Full → Preview full review → Run remaining steps**. Review the proposed text before applying it.
+6. Choose **Model settings → Disconnect** to drop the active connection. Reloading also clears the active connection. Saved profiles remain locked until you unlock them again. Closing settings without saving keeps your previous connection.
 
 | Provider | Default API base | Setup |
 | --- | --- | --- |
@@ -68,11 +68,22 @@ You can also open **index.html** directly without Python. Some servers block req
 
 Quill appends `/models` and `/chat/completions`. Only non-streaming chat completions with text replies are supported. The launcher allows the listed services plus custom loopback ports with an empty path or `/v1`. Custom remote HTTPS services require direct browser mode and permission from the provider for browser requests.
 
-**Privacy and costs.** Use a trusted local copy. The API key stays in page memory and is sent as a bearer credential to the selected server, through your loopback launcher if used. Quill never saves it to local storage or includes it in prompts. Avoid saving it in browser autofill. Never put credentials in the URL, source files or GitHub. A cloud review sends your essay and relevant sample to the chosen service. Full reviews may make ten large requests. Start with a short example and check your provider's pricing and limits.
+**Privacy and costs.** Use a trusted local copy. API keys stay in memory unless you explicitly save an encrypted profile. Quill sends the active key as a bearer credential to your selected provider, through your loopback launcher if used. It does not include keys in prompts. Avoid saving it in browser autofill. Never put credentials in the URL, source files or GitHub. A cloud review sends your essay and relevant sample to the chosen service. Full reviews may make ten large requests. Start with a short example and check your provider's pricing and limits.
+
+## Save API connections
+
+1. Open **Connect model** or **Model settings**. Fill in the provider, URL, key if required, and model ID.
+2. Open **Save a connection** (or **Saved connections**). Enter a non-sensitive profile name and a unique passphrase of at least ten characters. Click **Save encrypted profile**, then **Use model**.
+3. Next time, select the profile, enter its passphrase and click **Unlock**. Verify the URL before clicking **Use model**. Unlocking alone sends no request.
+4. **Delete saved** removes the selected saved copy. **Disconnect** separately clears the active connection.
+
+Quill encrypts each profile with AES-GCM using a key derived from your passphrase with PBKDF2-SHA256 and a random salt. Only the profile name is stored in plaintext. There is no passphrase recovery. Saved data belongs to this browser profile and origin. Clearing site data removes it. Prefer the launcher for a consistent address across restarts. Direct file storage depends on browser behavior and file location.
+
+The launcher defaults to `http://127.0.0.1:49393/`. Close any previous Quill terminal with Ctrl+C before restarting. If another application uses this port, set the `QUILL_PORT` environment variable to a free port and keep using that same port.
 
 ## Get a deeper review
 
-Open **AI review**, select an editing level and expand the review steps to customize the prompt. You can add an earlier piece of your own writing as a voice sample. Choose a sample written for a similar audience.
+Open **AI review**, select an editing level and open **Advanced options** and expand the review steps to customize the prompt. You can add an earlier piece of your own writing as a voice sample. Choose a sample written for a similar audience.
 
 | Level | Best for | Scope |
 | --- | --- | --- |
@@ -80,7 +91,7 @@ Open **AI review**, select an editing level and expand the review steps to custo
 | Balanced | A complete draft | Sentence clarity, voice and feedback on the argument |
 | Deep | An early draft | Paragraph order, reasoning and a fuller revision |
 
-Choose **Balanced** or **Deep** and click **Start full review**. Check for **10 of 10 original guides loaded**. Expand **Guide sources** to see exactly which documents are available. Light uses only copy editing and proofreading.
+Choose **Balanced** or **Deep** and select **Full → Preview full review**. Check for **10 of 10 original guides loaded**. Expand **Guide sources** to see exactly which documents are available. Light uses only copy editing and proofreading.
 
 Eight guides ship inside the editor. Quill requests the other two original SKILL.md files from GitHub at pinned revisions and verifies their SHA-256 checksums. No essay text goes into these requests. If the downloads fail, use the links on the review screen to save each raw file and load it with the adjacent file picker. Do this before starting the steps. The editor labels any Quill fallback still in use.
 
@@ -88,16 +99,18 @@ Eight guides ship inside the editor. Quill requests the other two original SKILL
 
 | Option | When to use it |
 | --- | --- |
-| **Copy this step** | Use any chat. Paste the prompt there, then paste its response back in Quill. Click **Use response and continue**. |
-| **Copy all in one prompt** | Use a chat with a large context window. The prompt includes the remaining guides and essay. Review the result in that chat and transfer the revision manually. |
-| **Run with a connected model** | Automate one request per selected guide using your configured local or cloud provider. |
-| **Copy-ready short prompt** | Get a compact summary of the selected steps without loading the full guides. |
+| **Manual review and prompts → Copy this step** | Use any chat. Paste the prompt there, then paste its response back in Quill. Click **Use response and continue**. |
+| **Manual review and prompts → Copy all in one prompt** | Use a chat with a large context window. The prompt includes the remaining guides and essay. Review the result in that chat and transfer the revision manually. |
+| **Run remaining steps** | Automate one request per selected guide using your configured local or cloud provider. |
+| **Advanced options → Copy short prompt** | Get a compact summary of the selected steps without loading the full guides. |
 
 In step-by-step mode, each request includes the current guide's complete main Markdown file, your original essay, the latest revision and previous notes. Samples go to the first two voice-related steps only. Voice profiling, writing coach and reader review add notes without replacing the essay. Editing steps expect the full essay followed by a separate line containing `<<<NOTES>>>` and a brief explanation. If a response has the wrong format, correct it or retry the step.
 
 At the end, compare the revision with the original before choosing **Apply revision**. A basic check flags changes to numbers, common quotation marks and citation patterns. It cannot validate meaning or evidence. **Save text** keeps the revised essay. Closing the review discards its progress.
 
 ### Troubleshooting
+
+- **WinError 10053** — A browser connection was aborted during a reply. The launcher now drops disconnected replies without sending a second response. If the result is missing, check the provider logs before retrying. The original request may have completed.
 
 - **Connection failed** — Check that the server is running and the port matches. Try the local launcher if browser requests are blocked.
 - **401 or 403** — Verify credentials, access and the selected endpoint. **404** can indicate a wrong model or base URL. **429** means you should check rate limits or quota.
@@ -146,6 +159,8 @@ python -m playwright install chromium
 python test.py
 python test_compare.py
 python test_connections.py
+python test_profiles.py
+python test_launcher.py
 git submodule update --init upstream/style upstream/reader
 python test_review.py
 ```

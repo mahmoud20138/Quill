@@ -1,7 +1,7 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><link rel="icon" href="assets/quill.png"><title>Quill · Essay editor</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#193835;font:16px/1.5 system-ui}main{max-width:1160px;margin:auto;padding:0 5% 60px}nav,header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}nav{padding:23px 0;border-bottom:1px solid #cad4ca}b{font: bold 30px Georgia;letter-spacing:-1px}small,#count{color:#506964;font-size:14px}h1{font:normal clamp(36px,5vw,62px)/1.1 Georgia;letter-spacing:-1.6px;margin:36px 0 14px}p{margin:6px 0 16px}section{display:grid;grid-template-columns:1.55fr 1fr;gap:20px;margin-top:24px}article,aside,dialog{border:1px solid #d7ddd5;border-radius:18px;padding:22px;background:white;min-width:0}aside{background:#e9f0e8}button,select,a{font:600 14px system-ui;color:#164d42;background:white;border:1px solid #c7d5cc;border-radius:9px;padding:11px 14px;cursor:pointer;text-decoration:none}button:hover,a:hover{box-shadow:0 0 0 2px #9cc9ae}.primary{background:#14584d;color:white;border-color:#14584d}textarea{display:block;width:100%;resize:vertical;border:none;font:19px/1.7 Georgia;background:transparent;color:inherit;padding:12px 2px;min-height:110px}#draft{height:350px}summary{cursor:pointer;font-weight:600;padding:12px 0}details{border-top:1px solid #cbd8cf;margin-top:16px}h2{font:normal 27px Georgia;margin:0 0 12px}.card{background:white;padding:14px;border-radius:12px;margin:12px 0;overflow-wrap:anywhere}.card button{margin-top:8px}#results{max-height:400px;overflow:auto}#msg{color:#155a49;font-weight:600}dialog{width:min(600px,95%);color:inherit}dialog::backdrop{background:#14393166}#prompt{font:14px/1.5 system-ui;height:40vh;border:1px solid #ddd;padding:10px;margin-bottom:12px}label{display:block;margin:6px 0}input{accent-color:#14584d} @media(max-width:740px){section{grid-template-columns:1fr}#draft{height:230px}article,aside{padding:16px}}
-#full{width:100%;margin:12px 0 7px}button:disabled{opacity:.55;cursor:default}
+button:disabled{opacity:.55;cursor:default}
 #review{width:min(800px,96%);max-height:92vh;overflow:auto}
 #review textarea,#model{font:15px/1.5 system-ui;border:1px solid #aac1ba;border-radius:8px;padding:10px;width:100%;box-sizing:border-box}
 #review textarea{height:24vh;margin:10px 0}#review summary{font-size:15px}
@@ -13,7 +13,7 @@
 #settings p,#settings small,#destination,#connection,#quickTarget{overflow-wrap:anywhere}
 #settings small{display:block;margin:8px 0}
 #connection{display:block;margin:10px 0}
-#quick{margin-top:8px}#settings button{margin:5px 0}#connectionStatus{color:#174f46}
+#settings button{margin:5px 0}#connectionStatus{color:#174f46}
 /* A ruled teal cover and two warm paper surfaces. */
 body{background:#f7f4eb;isolation:isolate}
 body::before{content:"";position:absolute;inset:0 0 auto;height:360px;z-index:-1;background:
@@ -70,6 +70,15 @@ ins{text-underline-offset:3px}
 @media(max-width:740px){#splitDiff{grid-template-columns:1fr;max-height:none}#review{padding:14px}
 #diffViews button{font-size:12px;padding:9px 7px}#diffViews{gap:4px}
 .prose{padding:12px;font-size:16px}.stats span{font-size:12px;padding:5px 7px}}
+#run{width:100%;margin:8px 0}
+#settings #vault{background:#eff5f0;border:1px solid #cddfd5;border-radius:10px;padding:0 12px;margin:10px 0}
+#settings #vault[open]{padding-bottom:10px}
+#settings #vault select{max-width:100%}
+#vault .row{gap:4px}
+#vault .row button{font-size:13px;padding:8px}
+#removeProfile{color:#993434}
+#settings #connectionStatus:not(:empty){position:sticky;bottom:0;padding:9px 12px;background:#fff4d9;border-radius:6px}
+#runHelp{display:block;margin-top:8px}
 </style>
 <main><nav><b><img alt="" width="44" height="44" src="assets/quill.png">Quill</b><button id=config>Connect model</button></nav>
 <h1>Keep your <em>voice.</em></h1><p>Check English wording offline or run a guided review with your own AI model.</p>
@@ -79,11 +88,11 @@ ins{text-underline-offset:3px}
 <details><summary>Add a writing sample for AI review</summary><small>Optional. Paste up to three samples of your own writing, separated by blank lines.</small><textarea id=sample dir=auto aria-label="Writing sample" placeholder="Paste a sample here…"></textarea></details></article>
 <aside><h2>Editing notes</h2><div id=results aria-live=polite>Choose Check draft for local suggestions on repetition, wordiness and long sentences.</div>
 <details open><summary>AI review</summary><small id=connection></small><div class=row><label for=mode>Editing level</label><select id=mode><option>Light</option><option selected>Balanced</option><option>Deep</option></select></div><p id=hint></p>
+<div class=row><label for=workflow>Review</label><select id=workflow><option value=quick>Quick</option><option value=full>Full</option></select></div>
+<small id=runHelp></small><button id=run class=primary>Review draft</button><small id=quickTarget></small>
+<details id=advanced><summary>Advanced options</summary>
 <details><summary id=total></summary><div id=stages></div></details>
-<button id=quick>Quick AI edit · 1 request</button><small id=quickTarget></small>
-<button id=full class=primary>Start full review →</button>
-<p><small>Uses the complete selected guides. Downloads two public guides from GitHub if selected. Starting a review does not send your essay. Running AI steps sends it to your chosen provider.</small></p>
-<button id=prepare>Copy-ready short prompt</button>
+<button id=prepare>Copy short prompt</button></details>
 <details><summary>Guide credits and licenses</summary><pre id=licenses style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre></details></details></aside></section><p id=msg role=status></p>
 <dialog id=modal><header><h2>Review your prompt</h2><button id=closeBtn>Close</button></header><p>Copy this into a chat you trust. It includes your draft and any sample shown below. Check the service’s privacy terms before pasting.</p><textarea readonly id=prompt aria-label="Review prompt"></textarea><div class=row><button class=primary id=copy>Copy prompt</button><a href="https://chatgpt.com/" target=_blank rel=noopener>Open ChatGPT ↗</a></div><p id=statusText role=status></p></dialog><dialog id=review>
 <header><h2 id=reviewTitle>Full review</h2><button id=exitReview>Close</button></header><small>Closing ends the current review. Apply or copy your revision first.</small>
@@ -94,16 +103,16 @@ ins{text-underline-offset:3px}
 <progress id=meter></progress>
 <h3 id=current></h3>
 <div id=active>
-<p id=manualHint>Copy this step into your AI chat, then paste its response below. Use a fresh chat for each step if space is limited.</p>
+<div id=automatic>
+<p id=destination></p><button id=change>Connection settings</button>
+<p>Each request sends your essay, guide, edits, notes and relevant samples. Cloud providers may charge per request.</p>
+<button id=auto class=primary>Run remaining steps</button> <button id=stop hidden>Stop</button></div>
+<details id=manual><summary>Manual review and prompts</summary><p id=manualHint>Copy this step into your AI chat, then paste its response below. Use a fresh chat for each step if space is limited.</p>
 <div class=row><button id=one class=primary>Copy this step</button><button id=all>Copy all in one prompt</button></div>
 <small id=size></small>
 <details><summary>Preview this step</summary><textarea id=stageText readonly aria-label="Current instructions"></textarea></details>
-<details id=automatic><summary>Run with a connected model</summary>
-<p id=destination></p><button id=change>Connection settings</button>
-<p>Each request sends your essay, guide, edits, notes and relevant samples. Cloud providers may charge per request.</p>
-<button id=auto class=primary>Run remaining steps</button> <button id=stop hidden>Stop</button></details>
 <label for=reply>Response for this step</label><textarea id=reply dir=auto placeholder="Paste the AI response here"></textarea>
-<button id=advance class=primary>Use response and continue</button>
+<button id=advance class=primary>Use response and continue</button></details>
 </div>
 <div id=finished hidden>
 <div class=stats role=status><span id=differenceCount></span><span id=removedCount></span><span id=addedCount></span></div>
@@ -120,11 +129,18 @@ ins{text-underline-offset:3px}
 <details id=logPanel><summary>Completed steps and notes</summary><div id=log></div></details>
 </div></dialog><dialog id=settings aria-labelledby=settingsTitle>
 <header><h2 id=settingsTitle>Connect a model</h2><button id=cancelConfig>Close</button></header>
+<details id=vault><summary id=vaultTitle>Saved connections</summary>
+<label>Saved profiles<select id=profiles></select></label>
+<label>Passphrase<input id=pass type=password autocomplete=new-password placeholder="At least 10 characters to save"></label>
+<div class=row><button id=unlock>Unlock</button><button id=removeProfile>Delete saved</button></div>
+<label>Profile name<input id=profileName maxlength=64 placeholder="My local model" autocomplete=off></label>
+<small>Fill in the connection below first. The profile name is stored unencrypted, so keep secrets out of it. Choose a unique passphrase. Lost passphrases cannot be recovered.</small>
+<button id=saveProfile>Save encrypted profile</button></details>
 <label>Provider<select id=provider></select></label>
 <label>API base URL<input id=base type=url autocomplete=off spellcheck=false placeholder="https://example.com/v1"></label>
 <small id=routeInfo></small>
 <label>API key · optional for local servers<input id=token type=password autocomplete=new-password spellcheck=false placeholder="Bearer token"></label>
-<small>Use only a trusted endpoint. Quill keeps your key in this tab until you disconnect or reload. Changing the provider or URL clears the key.</small>
+<small>Use only a trusted endpoint. Keys stay in this tab unless you save an encrypted profile. Changing the provider or URL clears the key.</small>
 <div class=row><button id=discover>Load models</button><button id=ping>Test model</button></div>
 <label>Model ID<input id=model list=models autocomplete=off spellcheck=false placeholder="Load models or type the exact ID"></label><datalist id=models></datalist>
 <small>Testing sends only “Reply with OK.” Model calls may cost money. Loading models requests the provider’s model list.</small>
@@ -149,7 +165,15 @@ if(!r.children.length)r.textContent='No matches in the local checks. Review spel
 $('check').onclick=check
 $('save').onclick=()=>{if(!valid())return;let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d.value],{type:'text/plain'}));a.download='essay.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 const selected=()=>stages.filter(([key])=>$(key+'Box').checked)
-function total(){$('total').textContent=selected().length+' of 10 review steps'}
+function total(){
+  const count=selected().length
+  $('total').textContent=count+' of 10 review steps'
+  const full=$('workflow').value==='full'
+  $('runHelp').textContent=full?'Preview '+count+' steps before running. Optional guides download from GitHub.':'One request with concise instructions.'
+  $('run').textContent=full?'Preview full review':($('connection').textContent==='No model selected'?'Connect a model':'Review draft')
+  $('run').disabled=!count
+}
+$('workflow').onchange=total
 for(let [key,title,task] of stages){let l=document.createElement('label'),b=document.createElement('input');b.type='checkbox';b.id=key+'Box';b.onchange=total;l.append(b,' '+title);l.title=task;$('stages').append(l)}
 function mode(){let m=$('mode').value;$('hint').textContent={Light:'Correct errors only.',Balanced:'Improve clarity and sentence flow.',Deep:'Review the argument and reorganize if needed.'}[m];for(let [key] of stages){let b=$(key+'Box');b.disabled=m==='Light'&&!['proof','copy'].includes(key);b.checked=!b.disabled}total()}
 $('mode').onchange=mode;mode();update()

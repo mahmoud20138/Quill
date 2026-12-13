@@ -21,6 +21,7 @@ with sync_playwright() as pw:
   for mode,n in [('Light',2),('Balanced',10),('Deep',10)]:
    p.select_option('#mode',mode)
    assert p.locator('input:checked').count()==n
+   if not p.locator('#prepare').is_visible(): p.click('#advanced > summary')
    p.click('#prepare')
    v=p.input_value('#prompt')
    assert mode in v and json.loads(v.split('Input data:\n')[1])['draft']==old

@@ -52,7 +52,7 @@ with sync_playwright() as pw:
     assert 'Private essay' not in str(calls)
     assert calls[-1][2]['messages']==[{'role':'user','content':'Reply with OK.'}]
     p.click('#useConfig')
-    p.click('#quick')
+    p.click('#run')
     p.wait_for_selector('#finished')
     assert p.input_value('#after')=='Revised sentence.'
     assert p.text_content('#before')=='Private essay text' and p.text_content('#revised')=='Revised sentence.'
@@ -82,6 +82,13 @@ with sync_playwright() as pw:
         p.click('#ping')
         p.wait_for_selector('#connectionStatus:has-text("successfully")')
         assert seen[-1]==(base.rstrip('/')+'/chat/completions','Bearer dummy-test')
+    p.unroute('**/chat/completions')
+    for status,body,reason in [(429,'{}','429'),(504,'{}','504'),(200,'not JSON','Expected JSON'),
+                               (200,'{"choices":[{"message":{"content":[]}}]}','No text response'),
+                               (200,'{"error":"internal"}','Provider returned an error')]:
+        p.route('**/chat/completions',lambda route:route.fulfill(status=status,body=body,headers={'Access-Control-Allow-Origin':'*'}),times=1)
+        p.click('#ping')
+        p.wait_for_selector(f'#connectionStatus:has-text("{reason}")')
     assert not errors,errors
     print('All six preset URLs and authorization headers passed with intercepted requests')
 mock.shutdown()
