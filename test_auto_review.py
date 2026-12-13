@@ -78,6 +78,31 @@ with sync_playwright() as pw:
         assert 'Round limit reached' in p.inner_text('#loopStatus') and len(calls)==7
         assert p.input_value('#after')==drafts[2]
         p.click('#exitReview')
+        # A review preview gates each LLM request. The detector is a separate service.
+        p.check('#pauseReview')
+        calls.clear()
+        scores=[1,.55,.15]
+        edits=drafts[:2]
+        p.click('#detectDraft')
+        p.fill('#detectorKey','dummy-key')
+        p.click('#loopBox summary')
+        p.click('#startLoop')
+        p.wait_for_selector('#sendPending')
+        assert calls==['score']
+        p.click('#sendPending')
+        expect(p.locator('#requestList option').first).to_contain_text('round 2/')
+        assert calls==['score','edit','score']
+        p.select_option('#requestList',index=1)
+        expect(p.locator('#traceText')).to_contain_text('My journal')
+        p.click('#sendPending')  # Back to the pending preview, without sending it.
+        expect(p.locator('#sendPending')).to_have_text('Send request')
+        assert calls==['score','edit','score']
+        p.click('#sendPending')
+        expect(p.locator('#loopStatus')).to_contain_text('Target reached')
+        assert calls==['score','edit','score','edit','score']
+        p.click('#closeActivity')
+        p.click('#exitReview')
+        p.uncheck('#pauseReview')
         held=[]
         p.route('**/chat/completions',lambda route:held.append(route))
         scores=[1]

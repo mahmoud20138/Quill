@@ -167,8 +167,56 @@ h1{font-size:36px;margin:16px 0 6px}
 #settings #provider,#settings input,#settings select{min-width:0}
 #settings button,#review button{font-size:13px;padding:10px}
 }
+/* Model inspector */
+.navActions,#openActivity,.opt,.traceLine,.traceNav,.tracePrefs,.traceSelect,.promptActions,.traceFooter{display:flex;align-items:center;gap:10px}
+#openActivity{background:transparent;border-color:transparent;color:#fef9e6}
+#activityCount{padding:1px 6px;border-radius:12px;background:#f1ca74;color:#12383a;font-size:12px}
+.opt{gap:7px;font-size:14px;cursor:pointer}
+.opt input{height:16px;width:16px;flex:none;margin:0}
+#aiPane .opt{margin:15px 0 5px}
+#settings .liveLink,#review .liveLink{display:block;text-align:left;width:100%;color:#154d49;background:#edf6f2;margin:10px 0;border-color:#b9d8cd;overflow-wrap:anywhere}
+#activity{width:min(850px,96%);max-height:94vh;max-height:94dvh;overflow:auto;color:#153936}
+#activity h2{margin:0}
+#activity small{font-size:13px}
+#activity .tracePrefs{flex-wrap:wrap;gap:0 20px;margin-top:10px}
+#activityEmpty{background:#f3f6f2;margin:10px 0;border-radius:12px;padding:24px;text-align:center}
+#activityEmpty p{margin:4px auto;max-width:46ch}
+#activityConnect{margin-top:12px}
+#promptBox{margin:10px 0;border-bottom:1px solid #cbd8cf}
+#customPrompt{border:1px solid #b7cdc5;border-radius:8px;padding:10px;font:16px/1.5 system-ui;min-height:78px;height:88px}
+.promptActions,.traceFooter,.traceNav{justify-content:space-between}
+.promptActions{margin:10px 0}
+#promptRoute,#traceModel,#traceEndpoint,#activityStats,#traceError{overflow-wrap:anywhere;min-width:0}
+#activity button{padding:9px 12px;flex:none}
+#traceBody{margin-top:14px}
+.traceSelect{flex-wrap:wrap;gap:6px}
+#requestList{min-width:0;flex:1 1 240px;max-width:100%;background:#edf4ef}
+#traceModel{font-size:14px;font-weight:600;margin-top:12px}
+#traceEndpoint{color:#446562;font:13px/1.6 ui-monospace,monospace;margin-top:3px}
+.traceLine{margin:10px 0 14px}
+#activityPhase{flex:none;background:#eef1f2;border-radius:7px;font-size:13px;font-weight:600;padding:4px 9px}
+#activityPhase[data-state=active]{background:#fff0cb;color:#705019}
+#activityPhase[data-state=done]{background:#daf1df;color:#1e6044}
+#activityPhase[data-state=error],#traceError{background:#fcedec;color:#912f2f}
+#traceError{padding:8px 12px;font-size:14px;border-radius:7px;margin-bottom:10px}
+#stopActivity{color:#9b3926}
+#activity .traceNav button{border-radius:0;border-width:0 0 2px;color:#54706a;background:none}
+#activity .traceNav button[aria-pressed=true]{border-color:#14715e;color:#074742}
+#traceText{background:#0a3034;color:#eef6ed;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;border-radius:10px;padding:16px;font:14px/1.6 ui-monospace,Consolas,monospace;min-height:144px;max-height:36vh;margin:10px 0}
+.traceFooter{margin-top:12px;padding-top:10px;border-top:1px solid #dce4dd}
+@media(max-width:560px){
+#activity{padding:14px}#activity .traceNav button,#activity button{font-size:13px;padding:9px}
+.navActions{gap:4px}#openActivity,#config{padding:9px 7px;font-size:13px;gap:4px}
+#openActivity svg{display:none}
+#activity h2{font-size:24px}
+#traceText{padding:12px;font-size:13px}
+.traceFooter,.promptActions{flex-wrap:wrap}
+#requestList{flex-basis:100%}
+}
+@media(max-width:375px){nav{gap:6px}nav b{font-size:24px}nav img{width:28px;height:28px}
+#openActivity,#config{padding:8px 4px;font-size:12px}}
 </style>
-<main><nav><b><img alt="" width="44" height="44" src="assets/quill.png">Quill</b><button id=config>Model settings</button></nav>
+<main><nav><b><img alt="" width="44" height="44" src="assets/quill.png">Quill</b><div class=navActions><button id=openActivity aria-haspopup=dialog><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M1 12h5l4-9 4 18 4-9h5"/></svg> LLM activity <span id=activityCount hidden></span></button><button id=config>Model settings</button></div></nav>
 <h1>Keep your <em>voice.</em></h1><p>Paste your draft, review suggestions and choose what to keep.</p>
 <section>
 <article>
@@ -193,6 +241,7 @@ h1{font-size:36px;margin:16px 0 6px}
 <label>Review type<select id=workflow><option value=quick>Quick</option><option value=full>Full</option></select></label>
 </div>
 <small id=hint></small> <small id=runHelp></small>
+<label class=opt><input type=checkbox id=pauseReview> Preview each LLM request before sending</label>
 <button id=run class=primary>Review draft</button><small id=quickTarget></small>
 <details id=advanced><summary>Advanced options</summary>
 <label for=sample>Writing sample (optional)</label><textarea id=sample dir=auto placeholder="Paste earlier writing in your own voice…"></textarea>
@@ -211,6 +260,7 @@ h1{font-size:36px;margin:16px 0 6px}
 <header><h2 id=reviewTitle>Full review</h2><button id=exitReview>Close</button></header><small id=discardHint>Closing discards unapplied edits.</small>
 <p id=overview role=status></p><button id=resetBase hidden>Use current draft as original</button>
 <div id=imports></div><details id=inventoryWrap><summary>Guide sources</summary><div id=inventory></div></details>
+<button id=reviewActivity hidden class=liveLink aria-haspopup=dialog>LLM activity</button>
 <p id=notice role=alert></p>
 <div id=work hidden>
 <progress id=meter></progress>
@@ -219,7 +269,7 @@ h1{font-size:36px;margin:16px 0 6px}
 <div id=automatic>
 <p id=destination></p><button id=change>Connection settings</button>
 <p>Each request sends your essay, guide, edits, notes and relevant samples. Cloud providers may charge per request.</p>
-<button id=auto class=primary>Run remaining steps</button> <button id=stop hidden>Stop</button></div>
+<button id=auto class=primary>Run remaining steps</button> <button id=previewStep>Preview &amp; send one step</button> <button id=stop hidden>Stop</button></div>
 <details id=manual><summary>Manual review and prompts</summary><p id=manualHint>Copy a step into your chat and paste the reply below.</p>
 <div class=row><button id=one class=primary>Copy this step</button><button id=all>Copy all in one prompt</button></div>
 <small id=size></small>
@@ -273,8 +323,36 @@ h1{font-size:36px;margin:16px 0 6px}
 <label>Model ID<input id=model list=models autocomplete=off spellcheck=false placeholder="Choose or type a model ID"></label><datalist id=models></datalist>
 <div class=row><button id=discover>Load models</button><button id=ping>Test model</button></div>
 <small>Testing sends “Reply with OK.” Charges may apply.</small>
+<button id=settingsActivity class=liveLink hidden aria-haspopup=dialog>LLM activity</button>
 <p id=connectionStatus role=status></p>
 <div class=row><button id=forget>Disconnect</button><button id=useConfig class=primary>Use model</button></div>
+</dialog>
+<dialog id=activity aria-labelledby=activityTitle>
+<header><h2 id=activityTitle>LLM activity</h2><button id=closeActivity>Close</button></header>
+<div class=tracePrefs>
+<label class=opt><input type=checkbox id=pauseToggle> Preview each review request</label>
+<label class=opt><input type=checkbox id=streamReplies> Stream replies</label>
+</div>
+<small>Applies to future model calls in this tab. Detector scans are separate.</small>
+<div><button id=activityConnect hidden>Connect a model</button></div>
+<details id=promptBox><summary>Send a custom prompt</summary>
+<textarea id=customPrompt aria-label="Custom prompt" dir=auto placeholder="Ask your connected model a question…"></textarea>
+<div class=promptActions><small id=promptRoute></small><button class=primary id=promptSend>Send prompt</button></div>
+</details>
+<div id=activityEmpty><strong>No model requests yet</strong><p>Run an AI review or send a custom prompt to see the messages, reply and timing here.</p></div>
+<div id=traceBody hidden>
+<div class=traceSelect><select id=requestList aria-label="Request history"></select><button id=stopActivity hidden>Stop</button><button id=sendPending class=primary hidden>Send request</button></div>
+<div id=traceModel></div><div id=traceEndpoint></div>
+<div class=traceLine><span id=activityPhase role=status></span><small id=activityStats></small></div>
+<div id=traceError role=alert hidden></div>
+<div class=traceNav>
+<div role=group aria-label="Inspect activity"><button id=showRequest>Request</button><button id=showReply>Response</button></div>
+<label class=opt><input id=asJSON type=checkbox> JSON</label>
+</div>
+<pre id=traceText tabindex=0 dir=auto aria-label="Selected content"></pre>
+<div class=row><small id=charCount></small><small id=copyResult role=status></small><button id=copyTrace>Copy view</button></div>
+</div>
+<div class=traceFooter><small>Last 20 calls in this tab only. Includes draft text. Headers are excluded. Response JSON shows selected fields.</small><button id=clearActivity class=plain>Clear history</button></div>
 </dialog></main>
 <script>
 const stages=STAGES_DATA,rules=RULES_DATA,$=id=>document.getElementById(id),d=$('draft'),historyList=[]
@@ -319,6 +397,7 @@ function total(){
   const full=$('workflow').value==='full'
   $('runHelp').textContent=!count?'Select a step in Advanced options.':full?'Preview '+count+' steps. Some guides load from GitHub.':'One AI request.'
   $('run').textContent=full?'Preview full review':($('connection').textContent==='No model selected'?'Connect a model':'Review draft')
+  if(!full&&$('pauseReview').checked&&$('connection').textContent!=='No model selected')$('run').textContent='Preview & send'
   $('run').disabled=!count
   $('prepare').disabled=!count
   $('quickTarget').hidden=full

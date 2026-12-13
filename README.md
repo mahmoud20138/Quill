@@ -7,6 +7,7 @@
   <a href="https://github.com/mahmoud20138/Quill/raw/refs/heads/main/index.html"><strong>Download editor</strong></a> &nbsp; · &nbsp;
   <a href="https://github.com/mahmoud20138/Quill/archive/refs/heads/main.zip"><strong>Get Windows launcher</strong></a> &nbsp; · &nbsp;
   <a href="#connect-a-local-llm-or-api">Connect a model</a> &nbsp; · &nbsp;
+  <a href="#inspect-llm-activity">Inspect requests</a> &nbsp; · &nbsp;
   <a href="#the-ten-guides">Explore the guides</a>
 </p>
 
@@ -59,7 +60,7 @@ Quill checks the current revision first and skips editing if it meets the target
 
 Quill skips large length changes and changes to protected numbers, quotes or citation markers. These checks cannot guarantee meaning or factual accuracy. Automatic review requires at least 500 characters and stops for low confidence, repeated drafts, two rounds without improvement, errors, the target or the round limit. A persistent 100% flagged estimate can occur even after editing. If no score improves, Quill retains your starting draft.
 
-Use **Stop** to end an active run. The best scoring draft appears in the comparison view. Select **Preview** on a round to inspect another version, then **Apply revision** only after checking the text. Closing clears the review history.
+Use **Stop** to end an active run. The best scoring draft appears in the comparison view. Select **Preview** on a round to inspect another version, then **Apply revision** only after checking the text. Closing clears the round scores. You can still inspect the editing calls in **LLM activity**.
 
 ## Connect a local LLM or API
 
@@ -84,9 +85,26 @@ You can also open **index.html** directly without Python. Some servers block req
 | [Gemini](https://ai.google.dev/gemini-api/docs/openai) | `https://generativelanguage.googleapis.com/v1beta/openai` | Use the OpenAI-compatible interface |
 | Custom | Your own base URL | Supports OpenAI-compatible chat completions and optional bearer authentication |
 
-Quill appends `/models` and `/chat/completions`. Only non-streaming chat completions with text replies are supported. The launcher allows the listed services plus custom loopback ports with an empty path or `/v1`. Custom remote HTTPS services require direct browser mode and permission from the provider for browser requests.
+Quill appends `/models` and `/chat/completions`. Chat completions use a single JSON reply by default. You can also enable streaming for compatible text models. The launcher allows the listed services plus custom loopback ports with an empty path or `/v1`. Custom remote HTTPS services require direct browser mode and permission from the provider for browser requests.
 
 **Privacy and costs.** Use a trusted local copy. API keys stay in memory unless you explicitly save an encrypted profile. Quill sends the active key as a bearer credential to your selected provider, through your loopback launcher if used. It does not include keys in prompts. Avoid saving it in browser autofill. Never put credentials in the URL, source files or GitHub. A cloud review sends your essay and relevant sample to the chosen service. Full reviews may make ten large requests. Start with a short example and check your provider's pricing and limits.
+
+## Inspect LLM activity
+
+Open **LLM activity** at the top of Quill or click the activity line during a review. Choose a call from the list and switch between **Request** and **Response**. The panel shows the destination, model, status, elapsed time and any token counts the provider supplies. Use **JSON** for the request body or a summary of the reply. **Copy view** copies the selected text.
+
+| Goal | Steps |
+| --- | --- |
+| Try a model without sharing your essay | Connect your model. Open **LLM activity → Send a custom prompt**, type a message and click **Send prompt**. Only that message goes into the chat. The editor stays unchanged. |
+| Read the prompt before sending | In **AI review**, check **Preview each LLM request before sending**. For Quick review, click **Preview & send**. Read the system instructions and user message, then choose **Send request** or **Cancel request**. |
+| Work through a full review | Select **Full → Preview full review → Preview & send one step**. Quill pauses after that guide. Alternatively, run all steps with previews enabled and approve each request individually. |
+| Watch the text arrive | Enable **Stream replies** in **LLM activity** before sending. Quill displays partial text and the time to the first text chunk. If the provider rejects streaming, turn it off and try again. |
+
+![An example prompt and reply in the LLM activity panel using a simulated local model](assets/activity.webp)
+
+Preview applies to Quick, Full and Auto review editing calls. Model discovery, **Test model**, custom prompts and Sapling scans have their own send buttons. Auto review can send its initial scan to Sapling before the first editing preview. Cancelling a preview prevents that model request. Stopping a request already sent may still incur charges. Quill does not automatically retry failed requests or apply interrupted replies.
+
+**Keep your drafts private.** The panel keeps the latest 20 model calls and previews in memory in this tab, including draft text and writing samples. Closing the review leaves these entries available. **Clear history**, disconnecting or reloading removes them. Quill excludes request headers, masks configured keys in the activity view and displays selected response fields. Check copied text for sensitive details before sharing it.
 
 ## Save API connections
 
@@ -179,6 +197,7 @@ python test_compare.py
 python test_detection.py
 python test_auto_review.py
 python test_connections.py
+python test_activity.py
 python test_profiles.py
 python test_launcher.py
 git submodule update --init upstream/style upstream/reader
@@ -186,6 +205,8 @@ python test_review.py
 ```
 
 To build a personal offline copy with all ten main guides, initialize the two submodules above and run `python generate.py --local-guides`. Open `Quill-local.html` locally. This file is ignored by Git. Check upstream permissions before redistributing it. The full-review test uses pinned source files and a simulated model to verify prompt contents, step order, response handling and fallback behavior.
+
+The activity tests use intercepted requests and a local streaming server. They require no account, API key or running model.
 
 The generator rebuilds both `index.html` and `SKILL.md`. Only the tests need Playwright. They cover the example, suggested edits, undo, three review levels, prompt contents and text downloads at mobile and desktop widths. Set `CHROMIUM_PATH` to use an existing Chromium executable.
 

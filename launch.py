@@ -55,6 +55,28 @@ class Handler(BaseHTTPRequestHandler):
         except (ConnectionError, TimeoutError):
             self.close_connection=True
 
+    def relay_stream(self,response):
+        # A close-delimited response allows incremental SSE delivery over HTTP/1.0.
+        # Never issue a second response if a stream ends unexpectedly.
+        self.close_connection=True
+        try:
+            self.send_response(200)
+            self.send_header('Content-Type','text/event-stream; charset=utf-8')
+            self.send_header('Cache-Control','no-store')
+            self.send_header('X-Content-Type-Options','nosniff')
+            self.send_header('Connection','close')
+            self.end_headers()
+            remaining=LIMIT
+            while remaining>0:
+                part=response.read1(min(16384,remaining))
+                if not part:
+                    break
+                self.wfile.write(part)
+                self.wfile.flush()
+                remaining-=len(part)
+        except (OSError,HTTPException):
+            return
+
     def handle_call(self):
         host = '127.0.0.1:'+str(self.server.server_port)
         if self.headers.get('Host') != host or self.headers.get('Origin','http://'+host) != 'http://'+host:
@@ -87,12 +109,32 @@ class Handler(BaseHTTPRequestHandler):
         # Handle upstream errors separately. Never retry a failed browser write.
         try:
             endpoint='https://api.sapling.ai/api/v1/aidetect' if detector else base+self.path[4:]
+            chat=self.path=='/api/chat/completions'
+            if chat and self.headers.get('Accept')=='text/event-stream':
+                headers['Accept']='text/event-stream'
             req=Request(endpoint,data=body,headers=headers,method=self.command)
             with build_opener(ProxyHandler({}),NoRedirect()).open(req,timeout=600) as response:
+                if chat and response.headers.get_content_type()=='text/event-stream':
+                    return self.relay_stream(response)
                 payload=response.read(LIMIT+1)
         except HTTPError as exc:
-            exc.close()
-            return self.reply(exc.code if 400<=exc.code<600 else 502)
+            data=b'{}'
+            # Forward only an explicit model error message, never an HTML page,
+            # response headers, detector errors or unbounded provider metadata.
+            with exc:
+                if not detector and exc.headers.get_content_type()=='application/json':
+                    try:
+                        payload=json.loads(exc.read(16384))
+                        error=payload.get('error') if isinstance(payload,dict) else None
+                        message=error.get('message') if isinstance(error,dict) else error
+                        if isinstance(message,str):
+                            key=headers.get('Authorization','').removeprefix('Bearer ')
+                            if key:
+                                message=message.replace(key,'[redacted]')
+                            data=json.dumps({'error':message[:512]}).encode()
+                    except (OSError,HTTPException,ValueError,RecursionError):
+                        pass
+            return self.reply(exc.code if 400<=exc.code<600 else 502,data)
         except TimeoutError:
             return self.reply(504)
         except (OSError,ValueError,HTTPException):

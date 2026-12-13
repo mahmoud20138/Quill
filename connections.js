@@ -7,6 +7,7 @@ function updateConnection(){
   total()
   $('config').textContent=connection?'● Model settings':'Model settings'
   $('forget').hidden=!connection
+  $('previewStep').hidden=!connection
   $('change').hidden=!connection
   $('destination').textContent=currentTarget()
   $('quickTarget').textContent=connection?' Sends essay and optional sample to '+new URL(connection.base).host+'. Charges may apply.':''
@@ -48,7 +49,7 @@ $('config').onclick=openSettings
 $('change').onclick=openSettings
 $('cancelConfig').onclick=()=>$('settings').close()
 $('settings').onclose=()=>{probing?.abort();$('token').value='';$('pass').value=''}
-$('forget').onclick=()=>{connection=null;resetEndpoint();$('settings').close();updateConnection()}
+$('forget').onclick=()=>{clearActivity();connection=null;resetEndpoint();$('settings').close();updateConnection()}
 function readSettings(needModel=true){
   let url
   try{url=new URL($('base').value.trim())}catch{throw Error('Enter an API base URL including http:// or https://.')}
@@ -69,44 +70,17 @@ $('useConfig').onclick=()=>{
   try{connection=readSettings();updateConnection();if(!session)selectPanel(true);$('settings').close();if(session)note('Model selected. Review the destination before running.')}
   catch(e){configMessage(e.message)}
 }
-async function callAPI(target,messages,signal){
-  const path=messages?'/chat/completions':'/models'
-  const headers={}
-  if(target.key)headers.Authorization='Bearer '+target.key
-  if(bridge){headers['X-Quill-Bridge']=bridge;headers['X-Quill-Base']=target.base}
-  const options={method:messages?'POST':'GET',headers,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal}
-  if(messages){
-    headers['Content-Type']='application/json'
-    options.body=JSON.stringify({model:target.model,stream:false,messages})
-  }
-  let response
-  try{response=await fetch((bridge?'/api':target.base)+path,options)}
-  catch(e){
-    if(signal.aborted)throw e
-    throw Error('Connection failed. Verify the address and server, or use the Quill launcher if your browser blocks direct requests.')
-  }
-  if(!response.ok){
-    const reasons={400:'Check model ID, request format and context length.',401:'Check the API key.',403:'Access denied. Check provider and permissions.',404:'Check API base URL and model ID.',413:'Request too large. Try Quick AI edit.',429:'Check quota or rate limits.',502:'Launcher could not reach the provider.',504:'The provider timed out. Try a shorter draft or faster model.'}
-    throw Error('HTTP '+response.status+' · '+(reasons[response.status]||'Provider request failed.'))
-  }
-  let result
-  try{result=await response.json()}catch{throw Error('Expected JSON. Check the API base URL.')}
-  if(result?.error)throw Error('Provider returned an error. Check credentials, model and context size.')
-  const output=result?.choices?.[0]?.message?.content
-  if(messages&&(typeof output!=='string'||!output.trim()))throw Error('No text response. Choose a compatible chat model.')
-  return result
-}
 async function probe(chat){
   if(probing)return
   const c=new AbortController()
   probing=c
   const timer=setTimeout(()=>c.abort(),180000)
-  const controls=$('settings').querySelectorAll('input,select,button:not(#cancelConfig)')
+  const controls=$('settings').querySelectorAll('input,select,button:not(#cancelConfig):not(#settingsActivity)')
   try{
     const target=readSettings(chat)
     controls.forEach(x=>x.disabled=true)
     configMessage(chat?'Testing model…':'Requesting model list…')
-    const result=await callAPI(target,chat?[{role:'user',content:'Reply with OK.'}]:null,c.signal)
+    const result=await callAPI(target,chat?[{role:'user',content:'Reply with OK.'}]:null,c,chat?'Test model':'Load models',false)
     if(c.signal.aborted)return
     if(chat)configMessage('Model replied successfully. Choose Use model to connect.')
     else{
@@ -138,20 +112,19 @@ $('run').onclick=async()=>{
   $('imports').replaceChildren()
   $('work').hidden=true
   $('review').showModal()
-  note('Running one request using short instructions. Close to stop.')
+  note('One editing request. Open LLM activity for details.')
   try{
     const sample=picks.some(([k])=>['voice','style'].includes(k))?$('sample').value:''
     const messages=[{role:'system',content:boundary+'\n'+picks.map(x=>x[2]).join('\n')+'\nEditing level: '+$('mode').value+'. Return only the complete revised essay. No commentary or markdown fences.'},{role:'user',content:JSON.stringify({draft:s.original,sample})}]
-    const result=await callAPI(target,messages,c.signal)
+    const result=await callAPI(target,messages,c,'Quick edit')
     if(session!==s||c.signal.aborted)return
     const choice=result.choices[0]
-    if(choice.finish_reason==='length')throw Error('Output was cut short. Increase the output limit.')
     s.draft=choice.message.content.trim()
     s.notes.push({step:'Quick edit',note:'Used the selected summaries in one request.'})
     s.i=1
     $('work').hidden=false
     note('')
     render()
-  }catch(e){if(session===s)note(e.message+' Close to retry. Your draft is unchanged.')}
+  }catch(e){if(session===s)note(e.message+' Your draft is unchanged.')}
   finally{if(controller===c)controller=null}
 }

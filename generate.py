@@ -38,7 +38,7 @@ for source in sources:
 assert set(guides)=={s[0] for s in stages}
 def js(obj):
     return json.dumps(obj).replace('<',r'\u003c')
-engine='const guides='+js(guides)+';\n'+'const providers='+js(json.loads(P('providers.json').read_text()))+';\n'+P('profiles.js').read_text()+'\n'+P('connections.js').read_text()+'\n'+P('review.js').read_text()
+engine='const guides='+js(guides)+';\n'+'const providers='+js(json.loads(P('providers.json').read_text()))+';\n'+P('profiles.js').read_text()+'\n'+P('activity.js').read_text()+'\n'+P('transport.js').read_text()+'\n'+P('connections.js').read_text()+'\n'+P('review.js').read_text()
 engine+='\n/* jsdiff 8.0.3 · https://github.com/kpdecker/jsdiff\n'+P('vendor/jsdiff-LICENSE').read_text()+'*/\n'+P('vendor/diff.min.js').read_text()+';\n'+P('compare.js').read_text()+'\n'+P('detection.js').read_text()+'\n'+P('auto-review.js').read_text()
 icon='data:image/png;base64,'+base64.b64encode(P('assets/quill.png').read_bytes()).decode()
 html=P('template.html').read_text().replace('assets/quill.png',icon).replace('STAGES_DATA',js(stages)).replace('RULES_DATA',js(rules)).replace('ENGINE_CODE',engine)

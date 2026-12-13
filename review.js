@@ -181,11 +181,13 @@ function accept(raw){
 }
 $('advance').onclick=()=>{try{accept($('reply').value)}catch(e){note(e.message)}}
 function busy(state){
-  for(const id of ['auto','advance','change','reply','all','one'])$(id).disabled=state
+  for(const id of ['auto','advance','change','previewStep','reply','all','one'])$(id).disabled=state
   $('stop').hidden=!state
   if(session?.list)for(const file of $('imports').querySelectorAll('input'))file.disabled=state||session.list.findIndex(x=>'load-'+x.key===file.id)<session.i
 }
-$('auto').onclick=async()=>{
+$('auto').onclick=()=>runSteps(false)
+$('previewStep').onclick=()=>runSteps(true)
+async function runSteps(single){
   if(!connection){openSettings();return}
   const target=connection
   const s=session,c=new AbortController()
@@ -194,14 +196,15 @@ $('auto').onclick=async()=>{
   try{
     while(s.i<s.list.length){
       note('Running '+s.list[s.i].title+' with '+target.model+' …')
-      const data=await callAPI(target,request(s),c.signal)
+      const data=await callAPI(target,request(s),c,'Step '+(s.i+1)+'/'+s.list.length+' · '+s.list[s.i].title,single?'always':true)
       if(session!==s||c.signal.aborted)return
       const choice=data.choices?.[0]
       $('reply').value=choice?.message?.content||''
-      if(choice?.finish_reason==='length')throw Error('Output was cut short. Increase the context or output limit and retry.')
       accept($('reply').value)
+      if(single)break
     }
   }catch(e){
+    flagResponse(c,e.message)
     if(session===s&&$('reply').value)$('manual').open=true
     if(session===s)note(c.signal.aborted?'Stopped. Resume when ready.':e.message+' Adjust connection settings or continue manually.')
   }finally{

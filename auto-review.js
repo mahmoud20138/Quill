@@ -116,7 +116,7 @@ $('startLoop').onclick=async()=>{
     for(let i=0;i<limit;i++){
       const label='Round '+(i+1)
       output.textContent=label+' of '+limit+' · editing…'
-      const data=await callAPI(target,loopMessages(original,best,i),signal)
+      const data=await callAPI(target,loopMessages(original,best,i),job,'Auto review · round '+(i+1)+'/'+limit)
       if(signal.aborted)return
       const choice=data.choices[0],candidate=choice.message.content.trim()
       if(choice.finish_reason&&choice.finish_reason!=='stop')throw Error('The model did not finish normally. Check its output limit.')

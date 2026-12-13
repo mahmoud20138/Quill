@@ -54,6 +54,13 @@ with sync_playwright() as pw:
         page.click('#auto')
         page.fill('#model','mock')
         page.click('#useConfig')
+        page.click('#previewStep')
+        page.wait_for_selector('#sendPending')
+        assert not calls and draft in page.text_content('#traceText')
+        page.click('#sendPending')
+        page.wait_for_function("document.querySelector('#current').textContent.startsWith('2 /')")
+        assert len(calls)==1 and 'Note 1' in page.text_content('#traceText')
+        page.click('#closeActivity')
         page.click('#auto')
         page.wait_for_selector('#finished')
         assert len(calls)==10
