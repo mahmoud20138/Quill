@@ -1,10 +1,35 @@
-# Quill · Essay editor
+![Quill — Essay editor](assets/banner.webp)
 
-**[Download with Windows launcher](https://github.com/mahmoud20138/Quill/archive/refs/heads/main.zip)** · **[Download the editor](https://github.com/mahmoud20138/Quill/raw/refs/heads/main/index.html)** · [Review steps](#how-the-review-works) · [Agent instructions](SKILL.md) · [Source credits](sources.json)
+<p align="center">
+  <strong>Check your draft offline or review it with your preferred AI model.</strong>
+</p>
+<p align="center">
+  <a href="https://github.com/mahmoud20138/Quill/raw/refs/heads/main/index.html"><strong>Download editor</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/mahmoud20138/Quill/archive/refs/heads/main.zip"><strong>Get Windows launcher</strong></a> &nbsp; · &nbsp;
+  <a href="#connect-a-local-llm-or-api">Connect a model</a> &nbsp; · &nbsp;
+  <a href="#the-ten-guides">Explore the guides</a>
+</p>
 
-Quill helps you revise an essay while keeping your own voice. Open one HTML file, paste a draft and decide which edits to accept. You can check common English writing issues offline or use ten editorial guides with a chat or a model on your computer.
+Quill helps you revise an essay while keeping your own voice. Open the free HTML editor, paste a draft and decide which edits to accept. Basic checks work offline without an account. For deeper feedback, use a local model, cloud API or separate AI chat.
 
-The editor is free. It needs no installation, account, API key or server. AI editing requires a separate chat, a local model or a cloud API. Quill includes no model weights.
+![Quill showing a sample essay beside three suggested edits](assets/editor.webp)
+
+## Try it in a minute
+
+1. **Download** [index.html](https://github.com/mahmoud20138/Quill/raw/refs/heads/main/index.html) and open the saved file in your browser. If you see source code, save the page as `index.html` and open it from your Downloads folder.
+2. Choose **Try an example** or paste your essay and click **Check draft**.
+3. Select a suggestion to apply it. Use **Undo** to reverse the last suggested edit. Manual typing clears the suggestion history.
+4. Click **Save text** to download your current draft as `essay.txt`. Save before closing the tab. Quill has no autosave.
+
+### Example
+
+| Original wording | Suggested edit | Why |
+| --- | --- | --- |
+| In order to understand how students revise, I asked them to keep a journal. | To understand how students revise, I asked them to keep a journal. | A shorter opening keeps the purpose clear. |
+| The the entries showed a pattern. | The entries showed a pattern. | Remove an accidental repetition. |
+| Due to the fact that only six students responded, these observations are preliminary. | Because only six students responded, these observations are preliminary. | Keep the sample size and the limitation. |
+
+The local checker looks for selected repeated words, seven wordy expressions and sentences longer than 34 words. It uses simple English rules, so read each suggestion in context. It cannot verify facts, sources or the quality of an argument.
 
 ## Connect a local LLM or API
 
@@ -32,23 +57,6 @@ You can also open **index.html** directly without Python. Some servers block req
 Quill appends `/models` and `/chat/completions`. Only non-streaming chat completions with text replies are supported. The launcher allows the listed services plus custom loopback ports with an empty path or `/v1`. Custom remote HTTPS services require direct browser mode and permission from the provider for browser requests.
 
 **Privacy and costs.** Use a trusted local copy. The API key stays in page memory and is sent as a bearer credential to the selected server, through your loopback launcher if used. Quill never saves it to local storage or includes it in prompts. Avoid saving it in browser autofill. Never put credentials in the URL, source files or GitHub. A cloud review sends your essay and relevant sample to the chosen service. Full reviews may make ten large requests. Start with a short example and check your provider's pricing and limits.
-
-## Try it in a minute
-
-1. **Download** [index.html](https://github.com/mahmoud20138/Quill/raw/refs/heads/main/index.html) and open the saved file in your browser. If you see source code, save the page as `index.html` and open it from your Downloads folder.
-2. Choose **Try an example** or paste your essay and click **Check draft**.
-3. Select a suggestion to apply it. Use **Undo** to reverse the last suggested edit. Manual typing clears the suggestion history.
-4. Click **Save text** to download your current draft as `essay.txt`. Save before closing the tab. Quill has no autosave.
-
-### Example
-
-| Original wording | Suggested edit | Why |
-| --- | --- | --- |
-| In order to understand how students revise, I asked them to keep a journal. | To understand how students revise, I asked them to keep a journal. | A shorter opening keeps the purpose clear. |
-| The the entries showed a pattern. | The entries showed a pattern. | Remove an accidental repetition. |
-| Due to the fact that only six students responded, these observations are preliminary. | Because only six students responded, these observations are preliminary. | Keep the sample size and the limitation. |
-
-The local checker looks for selected repeated words, seven wordy expressions and sentences longer than 34 words. It uses simple English rules, so read each suggestion in context. It cannot verify facts, sources or the quality of an argument.
 
 ## Get a deeper review
 
@@ -134,6 +142,9 @@ To build a personal offline copy with all ten main guides, initialize the two su
 The generator rebuilds both `index.html` and `SKILL.md`. Only the tests need Playwright. They cover the example, suggested edits, undo, three review levels, prompt contents and text downloads at mobile and desktop widths. Set `CHROMIUM_PATH` to use an existing Chromium executable.
 
 ## Credits and license
+
+[Quill emblem](assets/quill.png) · [Repository banner](assets/banner.webp) · [Agent instructions](SKILL.md) · [Source credits](sources.json)
+
 
 Maintained by [Mahmoud Ali](https://github.com/mahmoud20138). The [project license](LICENSE) covers the original interface, integration and instructions. Third-party guides retain their individual licenses and notices.
 
