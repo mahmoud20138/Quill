@@ -51,6 +51,16 @@ Paste your essay and click **AI vs human %**, or open that panel when comparing 
 
 The free offline comparison also shows the percentage of revised words marked as additions. This counts edited wording regardless of who edited it. No detector runs automatically.
 
+### Auto review
+
+Connect an editing model, paste the essay and open **AI vs human % → Auto review**. Enter your Sapling key, set the human-like target and round limit, then click **Start auto review**. This also works in the comparison window after an edit. The defaults are 80% and three rounds, with a hard maximum of five. The target is a preference, not a validated threshold for authorship.
+
+Quill checks the current revision first and skips editing if it meets the target. Each round asks your model to revise the best draft, then scores the candidate with Sapling. The model receives the original, current best text and optional author sample. Each run uses at most one editing call per round and one additional detector request for the starting draft. Cached scores are reused. Both providers may bill you, even for requests stopped after submission.
+
+Quill skips large length changes and changes to protected numbers, quotes or citation markers. These checks cannot guarantee meaning or factual accuracy. Automatic review requires at least 300 characters and stops for low confidence, repeated drafts, two rounds without improvement, errors, the target or the round limit. A persistent 100% AI-like estimate can occur even after editing. If no score improves, Quill retains your starting draft.
+
+Use **Stop** to end an active run. The best scoring draft appears in the comparison view. Select **Preview** on a round to inspect another version, then **Apply revision** only after checking the text. Closing clears the review history.
+
 ## Connect a local LLM or API
 
 **On Windows**, [download the ZIP](https://github.com/mahmoud20138/Quill/archive/refs/heads/main.zip), extract it and double-click **Start-Quill.cmd** with Python 3.10+ installed. On macOS or Linux run `python3 launch.py`. Keep the terminal open while editing. The launcher uses the Python standard library and serves Quill only on your computer. It does not install or start a model.
@@ -167,6 +177,7 @@ python -m playwright install chromium
 python test.py
 python test_compare.py
 python test_detection.py
+python test_auto_review.py
 python test_connections.py
 python test_profiles.py
 python test_launcher.py

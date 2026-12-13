@@ -91,6 +91,11 @@ ins{text-underline-offset:3px}
 .scorelabels span:first-child{color:#943e12}
 #scanMessage{color:#854311;overflow-wrap:anywhere}
 #wordShare{background:#e7eef7;color:#284867}
+#loopBox{padding:0 0 12px}
+#loopInfo{display:block;margin:8px 0;overflow-wrap:anywhere}
+#goal{width:78px;font:inherit;padding:6px;border:1px solid #aac1ba;border-radius:8px}
+#versions .row{padding:5px 0;border-top:1px solid #cbd8cf;font-size:14px}
+#loopStatus{margin:8px 0;color:#164d42;font-weight:600}
 </style>
 <main><nav><b><img alt="" width="44" height="44" src="assets/quill.png">Quill</b><button id=config>Connect model</button></nav>
 <h1>Keep your <em>voice.</em></h1><p>Check English wording offline or run a guided review with your own AI model.</p>
@@ -136,7 +141,15 @@ ins{text-underline-offset:3px}
 <input id=detectorKey type=password autocomplete=new-password placeholder="Separate from your editing API key">
 <small>Only unscored drafts are sent to <a href="https://sapling.ai/docs/api/detector/" target=_blank rel="noopener noreferrer" style="padding:0;border:none;background:none;text-decoration:underline">Sapling</a>. Charges may apply. Quill requests zero retention and clears this key when you close the review.</small>
 <div class=row><button class=primary id=scan>Analyze</button><button hidden id=cancelScan>Stop analysis</button></div>
-<div id=scanMessage role=status></div></details>
+<div id=scanMessage role=status></div>
+<details id=loopBox><summary>Auto review · target a human-like estimate</summary>
+<div class=row><label>Target % <input id=goal type=number min=1 max=100 step=1 value=80 required></label>
+<label>Max rounds <select id=roundLimit><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+<button id=loopConnect>Connect model</button></div>
+<small id=loopInfo></small>
+<small>Each round uses one editing request. Stops early for low confidence, duplicate drafts or two rounds without improvement. The highest estimate is previewed for your approval.</small>
+<div class=row><button class=primary id=startLoop>Start auto review</button><button hidden id=stopLoop>Stop</button></div>
+<div id=loopStatus role=status></div><div id=versions></div></details></details>
 <div id=diffViews role=group aria-label="Compare versions">
 <button data-view=splitDiff>Old vs new</button><button data-view=inlineDiff>Inline</button><button data-view=editList>Changes only</button>
 </div>

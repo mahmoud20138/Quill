@@ -17,7 +17,8 @@ function drawScores(){
   panel.replaceChildren()
   const pending=rows.filter(([,t])=>t.trim()&&!scanCache.has(t))
   $('scan').textContent=pending.length?'Send '+pending.length+' draft'+(pending.length===1?'':'s')+' to Sapling':'Analysis complete'
-  $('scan').disabled=!!scanController||!pending.length
+  $('scan').disabled=!!scanController||!!loopJob||!pending.length
+  loopBudget()
   for(const [title,text] of rows){
     const result=scanCache.get(text)
     const card=document.createElement('div')
@@ -102,6 +103,7 @@ $('scan').onclick=async()=>{
   const c=new AbortController()
   scanController=c
   $('scan').disabled=true
+  loopBudget()
   $('cancelScan').hidden=false
   try{
     for(const [label,text] of items){

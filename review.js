@@ -46,10 +46,12 @@ function combined(s){
     '\nApply the remaining steps in order. '+boundary+'\n'+rules+'\nLevel: '+s.level+'\nEssay data:\n'+input(s)
 }
 function note(t){$('notice').textContent=t}
-function reviewWarning(){
+function protectedText(t){
   const tokens=t=>t.match(/\d+(?:[.,]\d+)*%?|“[^”]+”|"[^"\n]+"|\[[^\]\n]+\]|\([^()\n]*\b(?:19|20)\d{2}[^()\n]*\)/g)||[]
-  const list=t=>JSON.stringify(tokens(t).sort())
-  $('guard').textContent=list(session.original)!==list($('after').value)?
+  return JSON.stringify(tokens(t).sort())
+}
+function reviewWarning(){
+  $('guard').textContent=protectedText(session.original)!==protectedText($('after').value)?
     'Check changes to numbers, quoted passages or citation markers.':'No changes detected in the checked numbers, quotes and citation markers. Verify the meaning yourself.'
 }
 
