@@ -85,7 +85,10 @@ ins{text-underline-offset:3px}
 #detectorKey{font-size:16px;padding:9px;border:1px solid #a5c3bc;border-radius:8px;width:100%}
 #percentages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
 .scorecard{background:white;border:1px solid #d5e4dc;border-radius:10px;padding:12px}
-.scorecard small{color:#884116}
+.scorecard small{display:block;color:#884116;background:#fff2da;padding:6px;border-radius:6px;margin:6px 0}
+.docScore{font-size:15px;margin:6px 0;font-weight:600}
+.scorecard details{font-size:13px;overflow-wrap:anywhere;margin:8px 0 0}
+#review .scorecard summary{padding:6px 0;font-size:13px}
 .scorebar{height:10px;border-radius:6px;margin:8px 0}
 .scorelabels{display:flex;flex-wrap:wrap;justify-content:space-between;font-weight:600;font-size:14px;color:#126451}
 .scorelabels span:first-child{color:#943e12}
@@ -136,13 +139,13 @@ ins{text-underline-offset:3px}
 <div class=stats role=status><span id=differenceCount></span><span id=removedCount></span><span id=addedCount></span><span id=wordShare></span></div>
 <details id=detector><summary>AI vs human % · Sapling estimate</summary>
 <div id=percentages aria-live=polite></div>
-<p><small>AI-like is the share of text in sentences Sapling flags. Human-like is the remainder. These estimates can be wrong and cannot establish authorship.</small></p>
+<p><small>The document score estimates how AI-like the whole draft looks. The bar shows the share of text in sentences scoring 0.5 or higher. Even 100% flagged does not prove AI authorship.</small></p>
 <label for=detectorKey>Sapling API key</label>
 <input id=detectorKey type=password autocomplete=new-password placeholder="Separate from your editing API key">
 <small>Only unscored drafts are sent to <a href="https://sapling.ai/docs/api/detector/" target=_blank rel="noopener noreferrer" style="padding:0;border:none;background:none;text-decoration:underline">Sapling</a>. Charges may apply. Quill requests zero retention and clears this key when you close the review.</small>
 <div class=row><button class=primary id=scan>Analyze</button><button hidden id=cancelScan>Stop analysis</button></div>
 <div id=scanMessage role=status></div>
-<details id=loopBox><summary>Auto review · target a human-like estimate</summary>
+<details id=loopBox><summary>Auto review · target an unflagged share</summary>
 <div class=row><label>Target % <input id=goal type=number min=1 max=100 step=1 value=80 required></label>
 <label>Max rounds <select id=roundLimit><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
 <button id=loopConnect>Connect model</button></div>
@@ -840,6 +843,31 @@ function cancelScan(){
   $('cancelScan').hidden=true
   $('scanMessage').textContent=''
 }
+function detectorPercent(value){
+  if(value>0&&value<0.0005)return '<0.1%'
+  if(value<1&&value>=0.9995)return '>99.9%'
+  return Math.round(value*1000)/10+'%'
+}
+function diagnosticCard(card,result){
+  const summary=document.createElement('div')
+  summary.className='docScore'
+  summary.textContent='Document AI score · '+(result.score===null?'unavailable':detectorPercent(result.score))
+  if(result.verdict)summary.textContent+=' · '+result.verdict
+  card.append(summary)
+  if(result.low){
+    const warning=document.createElement('small')
+    warning.textContent='Low confidence'+(result.reasons.length?' · '+result.reasons.join(', '):'')+'. Review manually.'
+    card.append(warning)
+  }
+  const details=document.createElement('details'),title=document.createElement('summary'),values=document.createElement('div')
+  title.textContent='Detector details'
+  values.textContent=['Sapling model: '+(result.version||'unspecified'),
+    'Document score: '+(result.score??'unavailable'),
+    'Flagged fraction: '+(result.fraction??'unavailable'),
+    'Checked at '+result.time+' · reused until the draft changes'].join(' · ')
+  details.append(title,values)
+  return details
+}
 function drawScores(){
   const rows=scanTexts(),panel=$('percentages')
   panel.replaceChildren()
@@ -855,23 +883,24 @@ function drawScores(){
     heading.textContent=title
     card.append(heading)
     const label=document.createElement('div')
-    const flag=document.createElement('small')
+    const details=result?diagnosticCard(card,result):null
     if(!result)label.textContent=text.trim()?'Awaiting analysis':'Empty draft'
     else if(result.fraction===null)label.textContent='Insufficient evidence to estimate a split.'
     else{
-      const ai=Math.round(result.fraction*1000)/10,human=Math.round((100-ai)*10)/10
+      const ai=result.fraction*100
       const bar=document.createElement('div')
       bar.className='scorebar'
       bar.style.background='linear-gradient(to right,#a25121 '+ai+'%,#137462 '+ai+'%)'
       const first=document.createElement('span'),second=document.createElement('span')
-      first.textContent=ai+'% AI-like'
-      second.textContent=human+'% human-like'
+      first.textContent=detectorPercent(result.fraction)+' flagged'
+      second.textContent=detectorPercent(1-result.fraction)+' unflagged'
       label.className='scorelabels'
       label.append(first,second)
       card.append(bar)
-      if(result.low||text.trim().length<300)flag.textContent='Low confidence'+(text.trim().length<300?' · short passage':'')+'.'
+
     }
-    card.append(label,flag)
+    card.append(label)
+    if(details)card.append(details)
     panel.append(card)
   }
 }
@@ -916,10 +945,20 @@ async function detectText(text,key,signal){
     throw Error('Sapling HTTP '+response.status+'. '+(errors[response.status]||'No estimate available.'))
   }
   const data=await response.json().catch(()=>null)
-  if(data?.verdict==='insufficient_text'||data?.ai_fraction===null)return {fraction:null}
-  const fraction=data?.ai_fraction
-  if(!Number.isFinite(fraction)||fraction<0||fraction>1)throw Error('Sapling did not return a valid text fraction. No estimate shown.')
-  return {fraction,low:data.low_confidence===true}
+  const valid=x=>Number.isFinite(x)&&x>=0&&x<=1
+  const insufficient=data?.verdict==='insufficient_text'
+  const score=valid(data?.score)&&!insufficient?data.score:null
+  const fraction=valid(data?.ai_fraction)&&!insufficient?data.ai_fraction:null
+  if(!insufficient&&data?.ai_fraction!==null&&fraction===null&&score===null)
+    throw Error('Sapling returned no valid scores. No estimate shown.')
+  const reasons=new Set()
+  const codes=Array.isArray(data?.low_confidence_reasons)?data.low_confidence_reasons:[]
+  if(codes.includes('short_text')||Array.from(text.trim()).length<500)reasons.add('short passage')
+  if(codes.includes('list_format'))reasons.add('list format')
+  const verdict=['ai','human','mixed'].includes(data?.verdict)?data.verdict.toUpperCase():''
+  return {fraction,score,verdict,low:data?.low_confidence===true||codes.length>0||reasons.size>0,
+    reasons:[...reasons],version:typeof data?.version==='string'?data.version.slice(0,64):'',
+    time:new Date().toLocaleTimeString()}
 }
 $('scan').onclick=async()=>{
   const key=$('detectorKey').value.trim()
@@ -980,14 +1019,17 @@ $('stopLoop').onclick=()=>{
   loopJob?.abort()
   $('loopStatus').textContent='Stopped. Submitted calls may still be billed.'
 }
-function humanPercent(result){
+function unflaggedPercent(result){
   if(!result||result.fraction===null)return null
-  return (1000-Math.round(result.fraction*1000))/10
+  return (1-result.fraction)*100
 }
 function previewVersion(text){
   $('after').value=text
   reviewWarning()
   showComparison()
+}
+function roundSummary(result){
+  return detectorPercent(1-result.fraction)+' unflagged'+(result.score===null?'':' · document AI score '+detectorPercent(result.score))
 }
 function recordRound(label,text,description){
   const row=document.createElement('div'),summary=document.createElement('span')
@@ -1029,7 +1071,7 @@ async function loopScan(text,key,signal){
 }
 function confidenceIssue(text,result){
   if(result.fraction===null)return 'No reliable percentage available.'
-  if(result.low||text.trim().length<300)return 'Low confidence. Use a longer passage and review manually.'
+  if(result.low||text.trim().length<500)return 'Low confidence. Use a longer passage and review manually.'
   return ''
 }
 $('startLoop').onclick=async()=>{
@@ -1041,7 +1083,7 @@ $('startLoop').onclick=async()=>{
     output.textContent='Choose a target from 1 to 100 and a limit from 1 to 5.';return
   }
   if(!key||/[^!-~]/.test(key)){output.textContent='Enter your Sapling API key above.';return}
-  if(start.trim().length<300||start.length>200000){output.textContent='Use 300 to 200,000 characters for automatic review.';return}
+  if(start.trim().length<500||start.length>200000){output.textContent='Use 500 to 200,000 characters for automatic review.';return}
   if(protectedText(original)!==protectedText(start)){output.textContent='Check changed numbers, quotations or citations before starting. Restore them or use a verified draft as your original.';return}
   clearTimeout(pendingDiff)
   const job=new AbortController(),signal=job.signal,seen=new Set([start])
@@ -1053,10 +1095,10 @@ $('startLoop').onclick=async()=>{
     output.textContent='Checking the current revision…'
     const initial=await loopScan(start,key,signal)
     if(signal.aborted)return
-    high=humanPercent(initial)
+    high=unflaggedPercent(initial)
     const issue=confidenceIssue(start,initial)
     if(issue){output.textContent=issue;return}
-    recordRound('Starting draft',start,high+'% human-like')
+    recordRound('Starting draft',start,roundSummary(initial))
     if(high>=goal){output.textContent='Already at target. No edits requested.';return}
     for(let i=0;i<limit;i++){
       const label='Round '+(i+1)
@@ -1068,7 +1110,7 @@ $('startLoop').onclick=async()=>{
       if(seen.has(candidate)){output.textContent='Stopped because the model repeated a draft.';return}
       seen.add(candidate)
       const ratio=candidate.length/start.length
-      if(protectedText(original)!==protectedText(candidate)||ratio<0.7||ratio>1.3||candidate.length>200000||candidate.length<300){
+      if(protectedText(original)!==protectedText(candidate)||ratio<0.7||ratio>1.3||candidate.length>200000||candidate.length<500){
         recordRound(label,null,'Skipped · changed protected details or length too much')
         stale++
       }else{
@@ -1077,8 +1119,8 @@ $('startLoop').onclick=async()=>{
         if(signal.aborted)return
         const warning=confidenceIssue(candidate,result)
         if(warning){output.textContent=warning;return}
-        const score=humanPercent(result)
-        recordRound(label,candidate,score+'% human-like')
+        const score=unflaggedPercent(result)
+        recordRound(label,candidate,roundSummary(result))
         if(score>high){best=candidate;high=score;stale=0}
         else stale++
         if(high>=goal){output.textContent='Target reached.';return}
@@ -1093,7 +1135,7 @@ $('startLoop').onclick=async()=>{
       loopJob=null
       if($('versions').children.length){
         previewVersion(best)
-        output.textContent+=' Best estimate: '+high+'% human-like. Verify meaning before applying.'
+        output.textContent+=' Best estimate: '+detectorPercent(1-scanCache.get(best).fraction)+' unflagged. Verify meaning before applying.'
       }
       setRunning(false)
     }

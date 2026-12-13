@@ -14,7 +14,9 @@ with sync_playwright() as pw:
         def detect(route):
             req=route.request
             calls.append((req.headers,req.post_data_json))
-            answers=[{'score':0.9,'ai_fraction':0.213,'low_confidence':True},{'ai_fraction':0.57},{'ai_fraction':None},{'score':0.1}]
+            answers=[{'score':0.9,'ai_fraction':0.213,'low_confidence':True},{'ai_fraction':0.57},{'ai_fraction':None},{'score':0.1},{'score':0.8016229165451867,'ai_fraction':1.0,'verdict':'ai',
+                     'low_confidence':True,'low_confidence_reasons':['short_text']},
+                     {'score':0.99999,'ai_fraction':0.99999},{}]
             route.fulfill(json=answers[len(calls)-1],headers={'Access-Control-Allow-Origin':'*'})
         p=browser.new_page(viewport={'width':width,'height':900})
         p.on('pageerror',lambda e:errors.append(e))
@@ -26,15 +28,15 @@ with sync_playwright() as pw:
         assert not calls
         p.fill('#detectorKey','dummy-key')
         p.click('#scan')
-        expect(p.locator('#percentages')).to_contain_text('21.3% AI-like')
-        assert '78.7% human-like' in p.inner_text('#percentages')
+        expect(p.locator('#percentages')).to_contain_text('21.3% flagged')
+        assert '78.7% unflagged' in p.inner_text('#percentages')
         assert 'Low confidence' in p.inner_text('#percentages')
         assert len(calls)==1 and calls[0][0]['authorization']=='Bearer dummy-key'
         assert calls[0][1]==dict(text='An old draft.',zero_retention=True,sent_scores=False)
         p.fill('#after','An edited draft.')
         expect(p.locator('#wordShare')).to_contain_text('33%')
         p.click('#scan')
-        expect(p.locator('#percentages')).to_contain_text('57% AI-like')
+        expect(p.locator('#percentages')).to_contain_text('57% flagged')
         assert len(calls)==2 and calls[1][1]['text']=='An edited draft.'
         assert p.evaluate('document.querySelector("#review").scrollWidth<=document.querySelector("#review").clientWidth')
         p.fill('#after','Rewritten.')
@@ -42,6 +44,17 @@ with sync_playwright() as pw:
         p.click('#scan')
         expect(p.locator('#percentages')).to_contain_text('Insufficient evidence')
         p.fill('#after','Other.')
+        p.click('#scan')
+        expect(p.locator('#percentages')).to_contain_text('Document AI score · 10%')
+        assert 'Insufficient evidence' in p.inner_text('#percentages')
+        p.fill('#after','Documented example.')
+        p.click('#scan')
+        expect(p.locator('#percentages')).to_contain_text('100% flagged')
+        assert '80.2% · AI' in p.inner_text('#percentages') and 'short passage' in p.inner_text('#percentages')
+        p.fill('#after','Near the limit.')
+        p.click('#scan')
+        expect(p.locator('#percentages')).to_contain_text('>99.9% flagged')
+        p.fill('#after','Bad response.')
         p.click('#scan')
         expect(p.locator('#scanMessage')).to_contain_text('No estimate shown')
         p.click('#exitReview')
@@ -58,7 +71,7 @@ with sync_playwright() as pw:
         p.click('#detectDraft')
         p.fill('#detectorKey','dummy-key')
         p.click('#scan')
-        expect(p.locator('#percentages')).to_contain_text('40% AI-like')
+        expect(p.locator('#percentages')).to_contain_text('40% flagged')
         request=opener.return_value.open.call_args.args[0]
         assert request.full_url==endpoint and request.get_header('Authorization')=='Bearer dummy-key'
         assert json.loads(request.data)['zero_retention']

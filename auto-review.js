@@ -32,14 +32,17 @@ $('stopLoop').onclick=()=>{
   loopJob?.abort()
   $('loopStatus').textContent='Stopped. Submitted calls may still be billed.'
 }
-function humanPercent(result){
+function unflaggedPercent(result){
   if(!result||result.fraction===null)return null
-  return (1000-Math.round(result.fraction*1000))/10
+  return (1-result.fraction)*100
 }
 function previewVersion(text){
   $('after').value=text
   reviewWarning()
   showComparison()
+}
+function roundSummary(result){
+  return detectorPercent(1-result.fraction)+' unflagged'+(result.score===null?'':' · document AI score '+detectorPercent(result.score))
 }
 function recordRound(label,text,description){
   const row=document.createElement('div'),summary=document.createElement('span')
@@ -81,7 +84,7 @@ async function loopScan(text,key,signal){
 }
 function confidenceIssue(text,result){
   if(result.fraction===null)return 'No reliable percentage available.'
-  if(result.low||text.trim().length<300)return 'Low confidence. Use a longer passage and review manually.'
+  if(result.low||text.trim().length<500)return 'Low confidence. Use a longer passage and review manually.'
   return ''
 }
 $('startLoop').onclick=async()=>{
@@ -93,7 +96,7 @@ $('startLoop').onclick=async()=>{
     output.textContent='Choose a target from 1 to 100 and a limit from 1 to 5.';return
   }
   if(!key||/[^!-~]/.test(key)){output.textContent='Enter your Sapling API key above.';return}
-  if(start.trim().length<300||start.length>200000){output.textContent='Use 300 to 200,000 characters for automatic review.';return}
+  if(start.trim().length<500||start.length>200000){output.textContent='Use 500 to 200,000 characters for automatic review.';return}
   if(protectedText(original)!==protectedText(start)){output.textContent='Check changed numbers, quotations or citations before starting. Restore them or use a verified draft as your original.';return}
   clearTimeout(pendingDiff)
   const job=new AbortController(),signal=job.signal,seen=new Set([start])
@@ -105,10 +108,10 @@ $('startLoop').onclick=async()=>{
     output.textContent='Checking the current revision…'
     const initial=await loopScan(start,key,signal)
     if(signal.aborted)return
-    high=humanPercent(initial)
+    high=unflaggedPercent(initial)
     const issue=confidenceIssue(start,initial)
     if(issue){output.textContent=issue;return}
-    recordRound('Starting draft',start,high+'% human-like')
+    recordRound('Starting draft',start,roundSummary(initial))
     if(high>=goal){output.textContent='Already at target. No edits requested.';return}
     for(let i=0;i<limit;i++){
       const label='Round '+(i+1)
@@ -120,7 +123,7 @@ $('startLoop').onclick=async()=>{
       if(seen.has(candidate)){output.textContent='Stopped because the model repeated a draft.';return}
       seen.add(candidate)
       const ratio=candidate.length/start.length
-      if(protectedText(original)!==protectedText(candidate)||ratio<0.7||ratio>1.3||candidate.length>200000||candidate.length<300){
+      if(protectedText(original)!==protectedText(candidate)||ratio<0.7||ratio>1.3||candidate.length>200000||candidate.length<500){
         recordRound(label,null,'Skipped · changed protected details or length too much')
         stale++
       }else{
@@ -129,8 +132,8 @@ $('startLoop').onclick=async()=>{
         if(signal.aborted)return
         const warning=confidenceIssue(candidate,result)
         if(warning){output.textContent=warning;return}
-        const score=humanPercent(result)
-        recordRound(label,candidate,score+'% human-like')
+        const score=unflaggedPercent(result)
+        recordRound(label,candidate,roundSummary(result))
         if(score>high){best=candidate;high=score;stale=0}
         else stale++
         if(high>=goal){output.textContent='Target reached.';return}
@@ -145,7 +148,7 @@ $('startLoop').onclick=async()=>{
       loopJob=null
       if($('versions').children.length){
         previewVersion(best)
-        output.textContent+=' Best estimate: '+high+'% human-like. Verify meaning before applying.'
+        output.textContent+=' Best estimate: '+detectorPercent(1-scanCache.get(best).fraction)+' unflagged. Verify meaning before applying.'
       }
       setRunning(false)
     }

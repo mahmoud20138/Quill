@@ -13,7 +13,7 @@ with sync_playwright() as pw:
         p.click('#config')
         p.fill('#model','mock')
         p.click('#useConfig')
-        old='A journal can help students notice which passages they revise. '*7+'Only 12 people responded.'
+        old='A journal can help students notice which passages they revise. '*10+'Only 12 people responded.'
         drafts=[old.replace('A journal',a) for a in ['My journal','Writing','A diary','A notebook']]
         calls=[]
         def edit(route):

@@ -12,6 +12,31 @@ function cancelScan(){
   $('cancelScan').hidden=true
   $('scanMessage').textContent=''
 }
+function detectorPercent(value){
+  if(value>0&&value<0.0005)return '<0.1%'
+  if(value<1&&value>=0.9995)return '>99.9%'
+  return Math.round(value*1000)/10+'%'
+}
+function diagnosticCard(card,result){
+  const summary=document.createElement('div')
+  summary.className='docScore'
+  summary.textContent='Document AI score · '+(result.score===null?'unavailable':detectorPercent(result.score))
+  if(result.verdict)summary.textContent+=' · '+result.verdict
+  card.append(summary)
+  if(result.low){
+    const warning=document.createElement('small')
+    warning.textContent='Low confidence'+(result.reasons.length?' · '+result.reasons.join(', '):'')+'. Review manually.'
+    card.append(warning)
+  }
+  const details=document.createElement('details'),title=document.createElement('summary'),values=document.createElement('div')
+  title.textContent='Detector details'
+  values.textContent=['Sapling model: '+(result.version||'unspecified'),
+    'Document score: '+(result.score??'unavailable'),
+    'Flagged fraction: '+(result.fraction??'unavailable'),
+    'Checked at '+result.time+' · reused until the draft changes'].join(' · ')
+  details.append(title,values)
+  return details
+}
 function drawScores(){
   const rows=scanTexts(),panel=$('percentages')
   panel.replaceChildren()
@@ -27,23 +52,24 @@ function drawScores(){
     heading.textContent=title
     card.append(heading)
     const label=document.createElement('div')
-    const flag=document.createElement('small')
+    const details=result?diagnosticCard(card,result):null
     if(!result)label.textContent=text.trim()?'Awaiting analysis':'Empty draft'
     else if(result.fraction===null)label.textContent='Insufficient evidence to estimate a split.'
     else{
-      const ai=Math.round(result.fraction*1000)/10,human=Math.round((100-ai)*10)/10
+      const ai=result.fraction*100
       const bar=document.createElement('div')
       bar.className='scorebar'
       bar.style.background='linear-gradient(to right,#a25121 '+ai+'%,#137462 '+ai+'%)'
       const first=document.createElement('span'),second=document.createElement('span')
-      first.textContent=ai+'% AI-like'
-      second.textContent=human+'% human-like'
+      first.textContent=detectorPercent(result.fraction)+' flagged'
+      second.textContent=detectorPercent(1-result.fraction)+' unflagged'
       label.className='scorelabels'
       label.append(first,second)
       card.append(bar)
-      if(result.low||text.trim().length<300)flag.textContent='Low confidence'+(text.trim().length<300?' · short passage':'')+'.'
+
     }
-    card.append(label,flag)
+    card.append(label)
+    if(details)card.append(details)
     panel.append(card)
   }
 }
@@ -88,10 +114,20 @@ async function detectText(text,key,signal){
     throw Error('Sapling HTTP '+response.status+'. '+(errors[response.status]||'No estimate available.'))
   }
   const data=await response.json().catch(()=>null)
-  if(data?.verdict==='insufficient_text'||data?.ai_fraction===null)return {fraction:null}
-  const fraction=data?.ai_fraction
-  if(!Number.isFinite(fraction)||fraction<0||fraction>1)throw Error('Sapling did not return a valid text fraction. No estimate shown.')
-  return {fraction,low:data.low_confidence===true}
+  const valid=x=>Number.isFinite(x)&&x>=0&&x<=1
+  const insufficient=data?.verdict==='insufficient_text'
+  const score=valid(data?.score)&&!insufficient?data.score:null
+  const fraction=valid(data?.ai_fraction)&&!insufficient?data.ai_fraction:null
+  if(!insufficient&&data?.ai_fraction!==null&&fraction===null&&score===null)
+    throw Error('Sapling returned no valid scores. No estimate shown.')
+  const reasons=new Set()
+  const codes=Array.isArray(data?.low_confidence_reasons)?data.low_confidence_reasons:[]
+  if(codes.includes('short_text')||Array.from(text.trim()).length<500)reasons.add('short passage')
+  if(codes.includes('list_format'))reasons.add('list format')
+  const verdict=['ai','human','mixed'].includes(data?.verdict)?data.verdict.toUpperCase():''
+  return {fraction,score,verdict,low:data?.low_confidence===true||codes.length>0||reasons.size>0,
+    reasons:[...reasons],version:typeof data?.version==='string'?data.version.slice(0,64):'',
+    time:new Date().toLocaleTimeString()}
 }
 $('scan').onclick=async()=>{
   const key=$('detectorKey').value.trim()
