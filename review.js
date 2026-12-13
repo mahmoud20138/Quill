@@ -58,7 +58,7 @@ function reviewWarning(){
 function render(){
   const s=session,g=s.list[s.i]
   $('reviewTitle').textContent=s.manual?'Compare drafts':(s.list[0]?.key==='quick'?'Quick edit':'Full review')
-  $('current').hidden=!!s.manual
+  $('current').hidden=!g
   $('resetBase').hidden=!s.manual||s.original===d.value
   for(const file of $('imports').querySelectorAll('input'))file.disabled=!!controller||s.list.findIndex(x=>'load-'+x.key===file.id)<s.i
   updateConnection()
@@ -73,13 +73,16 @@ function render(){
     $('log').append(p)
   }
   if(!g){
+    $('editRevision').open=!!s.manual
+    $('reviewTitle').textContent=s.manual?'Compare drafts':'Review changes'
+    $('overview').textContent=s.manual?'Paste a second version in Edit revised text or compare your latest changes.':''
     $('current').textContent='Review complete'
     $('after').value=s.draft
     setView('splitDiff')
     showComparison()
     $('review').scrollTop=0
     reviewWarning()
-    $('logPanel').open=true
+    $('logPanel').open=false
     return
   }
   $('current').textContent=(s.i+1)+' / '+s.list.length+' · '+g.title
@@ -88,7 +91,7 @@ function render(){
   $('reply').value=''
 }
 async function fullReview(){
-  $('manual').open=!connection
+  $('manual').open=false
   if(!valid())return
   const picks=selected()
   if(!picks.length){$('msg').textContent='Select a review step first.';return}

@@ -40,8 +40,10 @@ with sync_playwright() as pw:
         page.fill('#draft',original)
         page.click('#compare')
         expect(page.locator('#differenceCount')).to_have_text('No differences')
+        assert not page.is_visible('#diffContent') and page.is_visible('#after')
         page.fill('#after',new)
         page.wait_for_function("document.querySelector('#revised').textContent===("+repr(new)+")")
+        assert page.is_visible('#diffContent')
         assert page.text_content('#before')==original
         assert page.locator('#revised img').count()==0
         assert 'Check changes' in page.inner_text('#guard')

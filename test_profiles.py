@@ -45,7 +45,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, sync_playwright() a
     page.on('dialog',lambda dialog:dialog.accept())
     page.click('#removeProfile')
     assert page.evaluate('localStorage.length')==0
-    page.click('#forget')
+    assert not page.is_visible('#forget')
+    page.click('#cancelConfig')
     assert not errors, errors
     print('Encrypted save, reload, wrong passphrase, unlock, mobile and deletion passed')
     server.shutdown()

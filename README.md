@@ -17,7 +17,7 @@ Quill helps you revise an essay while keeping your own voice. Open the free HTML
 ## Try it in a minute
 
 1. **Download** [index.html](https://github.com/mahmoud20138/Quill/raw/refs/heads/main/index.html) and open the saved file in your browser. If you see source code, save the page as `index.html` and open it from your Downloads folder.
-2. Choose **Try an example** or paste your essay and click **Check draft**.
+2. Choose **Try an example**, or paste your essay and select **Offline → Check draft**. Switch to **AI review** for model-assisted edits.
 3. Select a suggestion to apply it. Use **Undo** to reverse the last suggested edit. Manual typing clears the suggestion history.
 4. Click **Save text** to download your current draft as `essay.txt`. Save before closing the tab. Quill has no autosave.
 
@@ -33,7 +33,7 @@ The local checker looks for selected repeated words, seven wordy expressions and
 
 ## Compare drafts
 
-Click **Compare drafts** to paste a second version or inspect the offline edits you accepted after **Check draft**. Choose **Use current draft as original** to start a fresh comparison. Quick AI edits and full reviews open the same view automatically. Comparison runs locally without calling an AI model.
+Click **Compare drafts** to paste a second version under **Edit revised text** or inspect the offline edits you accepted after **Check draft**. Choose **Use current draft as original** to start a fresh comparison. Quick AI edits and full reviews open the same view automatically. Comparison runs locally without calling an AI model.
 
 ![Quill showing the original and revised versions of an essay with three highlighted changes](assets/comparison.webp)
 
@@ -45,7 +45,7 @@ Counts describe text changes, not writing quality. Punctuation and spacing can c
 
 ## AI vs human estimates
 
-Paste your essay and click **AI vs human %**, or open that panel when comparing drafts. Enter a separate [Sapling detector API key](https://sapling.ai/docs/api/detector/) and check the number of drafts before pressing **Send to Sapling**. This optional action sends the displayed unscored drafts to Sapling. Charges may apply. The editor requests zero retention and keeps detector results and the detector key only for the current review. The launcher can help if your browser blocks the direct request.
+Paste your essay and click **AI detector**, or open that panel when comparing drafts. Enter a separate [Sapling detector API key](https://sapling.ai/docs/api/detector/) and check the number of drafts before pressing **Send to Sapling**. This optional action sends the displayed unscored drafts to Sapling. Charges may apply. The editor requests zero retention and keeps detector results and the detector key only for the current review. The launcher can help if your browser blocks the direct request.
 
 **Document AI score** is Sapling’s whole-document assessment. **Flagged** is Sapling’s `ai_fraction` expressed as a percentage. It measures the share of non-whitespace characters in sentences scoring at least 0.5. **Unflagged** is the remaining share. All sentences can exceed the threshold even when the document score is well below 100%. Expand **Detector details** to inspect the two raw values, model version when supplied, and scan time. Neither value proves authorship. Short passages and mixed writing can be misclassified. A missing fraction is shown as unavailable. Changing a draft invalidates its displayed result until you request another scan or restore the exact previously scored text.
 
@@ -53,7 +53,7 @@ The free offline comparison also shows the percentage of revised words marked as
 
 ### Auto review
 
-Connect an editing model, paste the essay and open **AI vs human % → Auto review**. Enter your Sapling key, set the unflagged target and round limit, then click **Start auto review**. This also works in the comparison window after an edit. The defaults are 80% and three rounds, with a hard maximum of five. The target is a preference, not a validated threshold for authorship.
+Connect an editing model, paste the essay and open **AI detector → Auto review settings**. Enter your Sapling key, set the unflagged target and round limit, then click **Start auto review**. This also works in the comparison window after an edit. The defaults are 80% and three rounds, with a hard maximum of five. The target is a preference, not a validated threshold for authorship.
 
 Quill checks the current revision first and skips editing if it meets the target. Each round asks your model to revise the best draft, then scores the candidate with Sapling. The model receives the original, current best text and optional author sample. Each run uses at most one editing call per round and one additional detector request for the starting draft. Cached scores are reused. Both providers may bill you, even for requests stopped after submission.
 
@@ -67,11 +67,11 @@ Use **Stop** to end an active run. The best scoring draft appears in the compari
 
 You can also open **index.html** directly without Python. Some servers block requests from local files. Use the launcher if that happens.
 
-1. Click **Connect model** at the top of Quill. Choose a provider below.
+1. Click **Model settings** at the top of Quill. Choose a provider below.
 2. For a local model, start its API server and load a model. For a cloud service, enter your own API key. Check the displayed destination before entering a key.
 3. Click **Load models** and select a chat model in **Model ID**, or type its exact ID. Some providers allow chat requests without listing models.
 4. Click **Test model**. Quill sends only “Reply with OK.” This is a real inference request and may incur a small charge. Optionally save the connection as described below. Click **Use model** when ready.
-5. Paste an essay and select **Quick → Review draft** for one request. For the full guides select **Full → Preview full review → Run remaining steps**. Review the proposed text before applying it.
+5. Paste an essay and select **AI review → Quick → Review draft** for one request. For the full guides select **Full → Preview full review**, then click **Run** with the displayed step count. Review the proposed text before applying it.
 6. Choose **Model settings → Disconnect** to drop the active connection. Reloading also clears the active connection. Saved profiles remain locked until you unlock them again. Closing settings without saving keeps your previous connection.
 
 | Provider | Default API base | Setup |
@@ -90,7 +90,7 @@ Quill appends `/models` and `/chat/completions`. Only non-streaming chat complet
 
 ## Save API connections
 
-1. Open **Connect model** or **Model settings**. Fill in the provider, URL, key if required, and model ID.
+1. Open **Model settings**. Fill in the provider, URL, key if required, and model ID.
 2. Open **Save a connection** (or **Saved connections**). Enter a non-sensitive profile name and a unique passphrase of at least ten characters. Click **Save encrypted profile**, then **Use model**.
 3. Next time, select the profile, enter its passphrase and click **Unlock**. Verify the URL before clicking **Use model**. Unlocking alone sends no request.
 4. **Delete saved** removes the selected saved copy. **Disconnect** separately clears the active connection.
@@ -101,7 +101,7 @@ The launcher defaults to `http://127.0.0.1:49393/`. Close any previous Quill ter
 
 ## Get a deeper review
 
-Open **AI review**, select an editing level and open **Advanced options** and expand the review steps to customize the prompt. You can add an earlier piece of your own writing as a voice sample. Choose a sample written for a similar audience.
+Select **AI review** and choose the editing level. Under **Advanced options**, expand the review steps to customize the prompt. You can add an earlier piece of your own writing as a voice sample. Choose a sample written for a similar audience.
 
 | Level | Best for | Scope |
 | --- | --- | --- |
@@ -119,7 +119,7 @@ Eight guides ship inside the editor. Quill requests the other two original SKILL
 | --- | --- |
 | **Manual review and prompts → Copy this step** | Use any chat. Paste the prompt there, then paste its response back in Quill. Click **Use response and continue**. |
 | **Manual review and prompts → Copy all in one prompt** | Use a chat with a large context window. The prompt includes the remaining guides and essay. Review the result in that chat and transfer the revision manually. |
-| **Run remaining steps** | Automate one request per selected guide using your configured local or cloud provider. |
+| **Run steps** | Automate one request per selected guide using your configured local or cloud provider. |
 | **Advanced options → Copy short prompt** | Get a compact summary of the selected steps without loading the full guides. |
 
 In step-by-step mode, each request includes the current guide's complete main Markdown file, your original essay, the latest revision and previous notes. Samples go to the first two voice-related steps only. Voice profiling, writing coach and reader review add notes without replacing the essay. Editing steps expect the full essay followed by a separate line containing `<<<NOTES>>>` and a brief explanation. If a response has the wrong format, correct it or retry the step.

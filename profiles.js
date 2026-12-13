@@ -19,6 +19,7 @@ function profiles(selected=''){
   }catch{configMessage('Browser storage unavailable. You can still connect for this session.')}
   list.value=selected
   $('profileName').value=selected
+  $('savedList').hidden=$('savedActions').hidden=list.options.length<=1
   $('vault').open=list.options.length>1
   $('vaultTitle').textContent=list.options.length>1?'Saved connections':'Save a connection'
 }

@@ -38,6 +38,9 @@ function showComparison(){
   clearTimeout(pendingDiff)
   if(!session||$('finished').hidden)return
   const a=session.original,b=$('after').value
+  $('diffContent').hidden=a===b
+  $('finished').classList.toggle('same',a===b)
+  if(a===b&&session.manual)$('editRevision').open=true
   const {parts,coarse}=changesBetween(a,b)
   const edits=parts.filter(p=>p.same===undefined)
   const oldWords=words(a),newWords=words(b)

@@ -5,10 +5,13 @@ const currentTarget=()=>connection?connection.model+' · '+connection.base:'No m
 function updateConnection(){
   $('connection').textContent=currentTarget()
   total()
-  $('config').textContent=connection?'Model settings':'Connect model'
+  $('config').textContent=connection?'● Model settings':'Model settings'
+  $('forget').hidden=!connection
+  $('change').hidden=!connection
   $('destination').textContent=currentTarget()
   $('quickTarget').textContent=connection?' Sends essay and optional sample to '+new URL(connection.base).host+'. Charges may apply.':''
-  $('auto').textContent=connection?'Run '+(session?.list?.length-session?.i||1)+' remaining steps':'Connect model'
+  const left=session?.list?.length-session?.i||1
+  $('auto').textContent=connection?'Run '+left+(left===1?' step':' steps'):'Connect model'
 }
 function configMessage(msg){$('connectionStatus').textContent=msg}
 for(const name of Object.keys(providers))$('provider').add(new Option(name,name))
@@ -21,6 +24,8 @@ function resetEndpoint(){
 $('provider').onchange=()=>{
   $('base').value=providers[$('provider').value]
   $('base').readOnly=$('provider').value!=='Custom'
+  $('baseField').hidden=$('base').readOnly
+  $('routeInfo').textContent=$('base').readOnly?$('base').value:(bridge?'Local launcher · use a loopback port.':'Use a trusted HTTPS or loopback server.')
   resetEndpoint()
 }
 $('base').oninput=resetEndpoint
@@ -34,7 +39,7 @@ function openSettings(){
     $('model').value=connection.model
     $('token').value=connection.key
   }
-  $('routeInfo').textContent=bridge?'Local launcher active. Use a preset or a custom loopback address.':'Direct browser connection. Use the local launcher if browser access is blocked.'
+
   profiles()
   $('settings').showModal()
   $('settings').scrollTop=0
@@ -61,7 +66,7 @@ function readSettings(needModel=true){
   return {provider:$('provider').value,base,model,key}
 }
 $('useConfig').onclick=()=>{
-  try{connection=readSettings();updateConnection();$('settings').close();if(session)note('Model selected. Review the destination before running.')}
+  try{connection=readSettings();updateConnection();if(!session)selectPanel(true);$('settings').close();if(session)note('Model selected. Review the destination before running.')}
   catch(e){configMessage(e.message)}
 }
 async function callAPI(target,messages,signal){

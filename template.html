@@ -79,7 +79,7 @@ ins{text-underline-offset:3px}
 #removeProfile{color:#993434}
 #settings #connectionStatus:not(:empty){position:sticky;bottom:0;padding:9px 12px;background:#fff4d9;border-radius:6px}
 #runHelp{display:block;margin-top:8px}
-#detectDraft{width:100%;margin-top:12px}
+
 #detector{margin:8px 0 10px;border:1px solid #d0dfd8;border-radius:12px;padding:0 14px;background:#f7faf7}
 #detector[open]{padding-bottom:12px}
 #detectorKey{font-size:16px;padding:9px;border:1px solid #a5c3bc;border-radius:8px;width:100%}
@@ -99,24 +99,116 @@ ins{text-underline-offset:3px}
 #goal{width:78px;font:inherit;padding:6px;border:1px solid #aac1ba;border-radius:8px}
 #versions .row{padding:5px 0;border-top:1px solid #cbd8cf;font-size:14px}
 #loopStatus{margin:8px 0;color:#164d42;font-weight:600}
+/* Keep the writing area stable when suggestions or AI settings expand. */
+[hidden]{display:none!important}
+section{align-items:start;grid-template-columns:minmax(0,1.7fr) minmax(318px,1fr)}
+article header h2{margin:0}
+article header{min-height:42px}
+button.plain{border:0;padding:9px 6px;background:transparent;color:#116057}
+button.plain:hover:not(:disabled){box-shadow:none;text-decoration:underline;text-underline-offset:4px}
+button:disabled{cursor:default;box-shadow:none}
+.draftTools{justify-content:flex-end;border-top:1px solid #e3e6dd;padding-top:12px;gap:14px}
+#count{margin-right:auto}
+#draft{height:clamp(290px,38vh,470px);margin:8px 0 16px}
+.switcher{display:grid;grid-template-columns:1fr 1fr;background:#dbe7de;padding:4px;border-radius:13px}
+.switcher button{background:none;border:0;padding:11px 5px;color:#46625a}
+.switcher button[aria-pressed=true]{color:#063e3d;background:white;box-shadow:0 1px 4px #0b494421}
+#offlineHelp,#connection{margin:18px 0;color:#42605b;font-size:15px}
+#offlinePane,#aiPane{padding:2px 0}
+#check,#run{width:100%;padding:13px;margin:10px 0 0}
+#offlineHelp+#check{margin-top:0}
+#offlineHelp[hidden]+#check{margin-top:14px}
+#results:not(:empty){margin-top:18px;max-height:46vh}
+#results .card{margin:8px 0;padding:12px 14px;display:grid;gap:4px}
+#results .card small{display:block;font-size:13px}
+#results .card button{justify-self:start;margin:4px 0 0;background:#edf5ef;border:0;padding:8px 12px}
+#msg:empty{display:none}
+.extras{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #c6d9cb;margin-top:18px;padding-top:10px}
+.extras button{font-size:14px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.choices label{min-width:0;font-size:14px;font-weight:600}
+.choices select{display:block;margin-top:5px;width:100%;padding:10px 6px}
+#hint,#runHelp{display:inline}
+#quickTarget:not(:empty){display:block;margin-top:8px}
+#advanced{font-size:14px}
+#advanced textarea{background:#fff;border:1px solid #c7d5cc;border-radius:9px;padding:10px;font-size:16px}
+footer{font-size:13px;color:#576b63;margin-top:28px}
+footer summary{font-weight:400}
+#settings header h2{margin:0;font-size:24px}
+#settings #routeInfo{font-size:13px}
+#settings #useConfig{margin-left:auto}
+#settings #savedActions[hidden]{display:none}
+#settings label{font-weight:600;font-size:14px}
+#settings #connectionStatus:empty{display:none}
+@media(max-width:800px){
+section{grid-template-columns:minmax(0,1fr);gap:14px;margin-top:16px}
+#draft{height:clamp(170px,28vh,250px);margin:0 0 8px}
+#offlineHelp{margin:12px 0}
+article,aside{padding:14px 16px}
+main>p:first-of-type{margin-bottom:16px;max-width:100%}
+h1{font-size:36px;margin:16px 0 6px}
+#settings{padding:15px}
+#results:not(:empty){max-height:none}
+.choices select{font-size:16px}
+}
+#review header h2{margin:0}
+#finished.same .stats span:not(#differenceCount){display:none}
+#review #guard{margin:12px 0 4px}
+#review #apply{width:100%}
+#review #editRevision{margin-top:10px}
+#review #current[hidden]+#active[hidden]~#finished{margin-top:14px}
+#review #automatic #destination{margin:0;overflow-wrap:anywhere}
+#review #automatic p{font-size:14px}
+#review #manual{margin-top:12px}
+#review #meter{margin:12px 0 0}
+#review #current{margin:8px 0}
+#review #overview:empty{display:none}
+@media(max-width:450px){
+#settings #provider,#settings input,#settings select{min-width:0}
+#settings button,#review button{font-size:13px;padding:10px}
+}
 </style>
-<main><nav><b><img alt="" width="44" height="44" src="assets/quill.png">Quill</b><button id=config>Connect model</button></nav>
-<h1>Keep your <em>voice.</em></h1><p>Check English wording offline or run a guided review with your own AI model.</p>
-<section><article><header><strong>Your essay</strong><button id=compare>Compare drafts</button><button id=example>Try an example</button></header>
-<textarea aria-label="Your essay" id=draft dir=auto placeholder="Paste or write your essay here…" spellcheck=true></textarea>
-<div class=row><span id=count></span><button id=undo>Undo</button><button id=save>Save text</button><button id=check class=primary>Check draft</button></div>
-<details><summary>Add a writing sample for AI review</summary><small>Optional. Paste up to three samples of your own writing, separated by blank lines.</small><textarea id=sample dir=auto aria-label="Writing sample" placeholder="Paste a sample here…"></textarea></details></article>
-<aside><h2>Editing notes</h2><div id=results aria-live=polite>Choose Check draft for local suggestions on repetition, wordiness and long sentences.</div>
-<button id=detectDraft>AI vs human %</button>
-<details open><summary>AI review</summary><small id=connection></small><div class=row><label for=mode>Editing level</label><select id=mode><option>Light</option><option selected>Balanced</option><option>Deep</option></select></div><p id=hint></p>
-<div class=row><label for=workflow>Review</label><select id=workflow><option value=quick>Quick</option><option value=full>Full</option></select></div>
-<small id=runHelp></small><button id=run class=primary>Review draft</button><small id=quickTarget></small>
+<main><nav><b><img alt="" width="44" height="44" src="assets/quill.png">Quill</b><button id=config>Model settings</button></nav>
+<h1>Keep your <em>voice.</em></h1><p>Paste your draft, review suggestions and choose what to keep.</p>
+<section>
+<article>
+<header><h2>Your draft</h2><button class=plain id=example>Try an example</button></header>
+<textarea aria-label="Your essay" id=draft dir=auto placeholder="Start writing or paste your essay…" spellcheck=true></textarea>
+<div class="row draftTools"><span id=count></span><button class=plain id=undo>Undo</button><button id=save>Save text</button></div>
+</article>
+<aside>
+<div class=switcher role=group aria-label="Review method">
+<button id=offlineTab aria-controls=offlinePane aria-pressed=true>Offline</button>
+<button id=aiTab aria-controls=aiPane aria-pressed=false>AI review</button>
+</div>
+<div id=offlinePane>
+<p id=offlineHelp>Find repeated words, wordy phrases and long sentences in English. Works offline.</p>
+<button id=check class=primary>Check draft</button>
+<div id=results aria-live=polite></div>
+</div>
+<div id=aiPane hidden>
+<small id=connection></small>
+<div class=choices>
+<label>Editing level<select id=mode><option>Light</option><option selected>Balanced</option><option>Deep</option></select></label>
+<label>Review type<select id=workflow><option value=quick>Quick</option><option value=full>Full</option></select></label>
+</div>
+<small id=hint></small> <small id=runHelp></small>
+<button id=run class=primary>Review draft</button><small id=quickTarget></small>
 <details id=advanced><summary>Advanced options</summary>
+<label for=sample>Writing sample (optional)</label><textarea id=sample dir=auto placeholder="Paste earlier writing in your own voice…"></textarea>
 <details><summary id=total></summary><div id=stages></div></details>
-<button id=prepare>Copy short prompt</button></details>
-<details><summary>Guide credits and licenses</summary><pre id=licenses style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre></details></details></aside></section><p id=msg role=status></p>
+<button id=prepare>Copy short prompt</button>
+</details></div>
+<div class=extras>
+<button id=compare class=plain>Compare drafts</button>
+<button id=detectDraft class=plain>AI detector</button>
+</div>
+<p id=msg role=status></p>
+</aside>
+</section>
+<footer><details><summary>Guide credits and licenses</summary><pre id=licenses style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre></details></footer>
 <dialog id=modal><header><h2>Review your prompt</h2><button id=closeBtn>Close</button></header><p>Copy this into a chat you trust. It includes your draft and any sample shown below. Check the service’s privacy terms before pasting.</p><textarea readonly id=prompt aria-label="Review prompt"></textarea><div class=row><button class=primary id=copy>Copy prompt</button><a href="https://chatgpt.com/" target=_blank rel=noopener>Open ChatGPT ↗</a></div><p id=statusText role=status></p></dialog><dialog id=review>
-<header><h2 id=reviewTitle>Full review</h2><button id=exitReview>Close</button></header><small>Closing ends the current review. Apply or copy your revision first.</small>
+<header><h2 id=reviewTitle>Full review</h2><button id=exitReview>Close</button></header><small id=discardHint>Closing discards unapplied edits.</small>
 <p id=overview role=status></p><button id=resetBase hidden>Use current draft as original</button>
 <div id=imports></div><details id=inventoryWrap><summary>Guide sources</summary><div id=inventory></div></details>
 <p id=notice role=alert></p>
@@ -128,7 +220,7 @@ ins{text-underline-offset:3px}
 <p id=destination></p><button id=change>Connection settings</button>
 <p>Each request sends your essay, guide, edits, notes and relevant samples. Cloud providers may charge per request.</p>
 <button id=auto class=primary>Run remaining steps</button> <button id=stop hidden>Stop</button></div>
-<details id=manual><summary>Manual review and prompts</summary><p id=manualHint>Copy this step into your AI chat, then paste its response below. Use a fresh chat for each step if space is limited.</p>
+<details id=manual><summary>Manual review and prompts</summary><p id=manualHint>Copy a step into your chat and paste the reply below.</p>
 <div class=row><button id=one class=primary>Copy this step</button><button id=all>Copy all in one prompt</button></div>
 <small id=size></small>
 <details><summary>Preview this step</summary><textarea id=stageText readonly aria-label="Current instructions"></textarea></details>
@@ -137,7 +229,7 @@ ins{text-underline-offset:3px}
 </div>
 <div id=finished hidden>
 <div class=stats role=status><span id=differenceCount></span><span id=removedCount></span><span id=addedCount></span><span id=wordShare></span></div>
-<details id=detector><summary>AI vs human % · Sapling estimate</summary>
+<details id=detector><summary>AI detector · Sapling</summary>
 <div id=percentages aria-live=polite></div>
 <p><small>The document score estimates how AI-like the whole draft looks. The bar shows the share of text in sentences scoring 0.5 or higher. Even 100% flagged does not prove AI authorship.</small></p>
 <label for=detectorKey>Sapling API key</label>
@@ -145,7 +237,7 @@ ins{text-underline-offset:3px}
 <small>Only unscored drafts are sent to <a href="https://sapling.ai/docs/api/detector/" target=_blank rel="noopener noreferrer" style="padding:0;border:none;background:none;text-decoration:underline">Sapling</a>. Charges may apply. Quill requests zero retention and clears this key when you close the review.</small>
 <div class=row><button class=primary id=scan>Analyze</button><button hidden id=cancelScan>Stop analysis</button></div>
 <div id=scanMessage role=status></div>
-<details id=loopBox><summary>Auto review · target an unflagged share</summary>
+<details id=loopBox><summary>Auto review settings</summary>
 <div class=row><label>Target % <input id=goal type=number min=1 max=100 step=1 value=80 required></label>
 <label>Max rounds <select id=roundLimit><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
 <button id=loopConnect>Connect model</button></div>
@@ -153,34 +245,34 @@ ins{text-underline-offset:3px}
 <small>Each round uses one editing request. Stops early for low confidence, duplicate drafts or two rounds without improvement. The highest estimate is previewed for your approval.</small>
 <div class=row><button class=primary id=startLoop>Start auto review</button><button hidden id=stopLoop>Stop</button></div>
 <div id=loopStatus role=status></div><div id=versions></div></details></details>
-<div id=diffViews role=group aria-label="Compare versions">
+<div id=diffContent><div id=diffViews role=group aria-label="Compare versions">
 <button data-view=splitDiff>Old vs new</button><button data-view=inlineDiff>Inline</button><button data-view=editList>Changes only</button>
 </div>
 <div id=splitDiff>
 <div class=pane><header>Original <small id=oldCount></small></header><div class=prose id=before dir=auto></div></div>
 <div class=pane><header>Revised <small id=newCount></small></header><div class=prose id=revised dir=auto></div></div>
 </div>
-<div id=inlineDiff class=prose dir=auto hidden></div><div id=editList hidden></div>
-<label for=after><strong>Edit the new version</strong></label><textarea id=after dir=auto placeholder="Paste or edit the revision here"></textarea>
+<div id=inlineDiff class=prose dir=auto hidden></div><div id=editList hidden></div></div>
+<details id=editRevision><summary>Edit revised text</summary><textarea id=after aria-label="Revised text" dir=auto placeholder="Paste or edit the revision here"></textarea></details>
 <p id=guard></p><button id=apply class=primary>Apply revision</button></div>
 <details id=logPanel><summary>Completed steps and notes</summary><div id=log></div></details>
 </div></dialog><dialog id=settings aria-labelledby=settingsTitle>
-<header><h2 id=settingsTitle>Connect a model</h2><button id=cancelConfig>Close</button></header>
+<header><h2 id=settingsTitle>Model settings</h2><button id=cancelConfig>Close</button></header>
 <details id=vault><summary id=vaultTitle>Saved connections</summary>
-<label>Saved profiles<select id=profiles></select></label>
+<div id=savedList><label>Saved profiles<select id=profiles></select></label></div>
 <label>Passphrase<input id=pass type=password autocomplete=new-password placeholder="At least 10 characters to save"></label>
-<div class=row><button id=unlock>Unlock</button><button id=removeProfile>Delete saved</button></div>
+<div class=row id=savedActions><button id=unlock>Unlock</button><button id=removeProfile>Delete saved</button></div>
 <label>Profile name<input id=profileName maxlength=64 placeholder="My local model" autocomplete=off></label>
-<small>Fill in the connection below first. The profile name is stored unencrypted, so keep secrets out of it. Choose a unique passphrase. Lost passphrases cannot be recovered.</small>
+<small>Fill in your model details first. Use a non-sensitive name. Lost passphrases cannot be recovered.</small>
 <button id=saveProfile>Save encrypted profile</button></details>
 <label>Provider<select id=provider></select></label>
-<label>API base URL<input id=base type=url autocomplete=off spellcheck=false placeholder="https://example.com/v1"></label>
+<label id=baseField>API base URL<input id=base type=url autocomplete=off spellcheck=false placeholder="https://example.com/v1"></label>
 <small id=routeInfo></small>
 <label>API key · optional for local servers<input id=token type=password autocomplete=new-password spellcheck=false placeholder="Bearer token"></label>
-<small>Use only a trusted endpoint. Keys stay in this tab unless you save an encrypted profile. Changing the provider or URL clears the key.</small>
+<small>Keys stay in this tab unless you save an encrypted profile.</small>
+<label>Model ID<input id=model list=models autocomplete=off spellcheck=false placeholder="Choose or type a model ID"></label><datalist id=models></datalist>
 <div class=row><button id=discover>Load models</button><button id=ping>Test model</button></div>
-<label>Model ID<input id=model list=models autocomplete=off spellcheck=false placeholder="Load models or type the exact ID"></label><datalist id=models></datalist>
-<small>Testing sends only “Reply with OK.” Model calls may cost money. Loading models requests the provider’s model list.</small>
+<small>Testing sends “Reply with OK.” Charges may apply.</small>
 <p id=connectionStatus role=status></p>
 <div class=row><button id=forget>Disconnect</button><button id=useConfig class=primary>Use model</button></div>
 </dialog></main>
@@ -188,17 +280,36 @@ ins{text-underline-offset:3px}
 const stages=STAGES_DATA,rules=RULES_DATA,$=id=>document.getElementById(id),d=$('draft'),historyList=[]
 let baseline=null
 function rememberDraft(){historyList.push({text:d.value,baseline})}
-function update(){ $('count').textContent=(d.value.match(/\S+/g)||[]).length+' words';$('undo').disabled=!historyList.length;$('results').textContent='Check your draft to see suggestions.';$('msg').textContent=''}
+function selectPanel(ai){
+  $('offlineTab').setAttribute('aria-pressed',String(!ai))
+  $('aiTab').setAttribute('aria-pressed',String(ai))
+  $('offlinePane').hidden=ai
+  $('aiPane').hidden=!ai
+  $('msg').textContent=''
+}
+$('offlineTab').onclick=()=>selectPanel(false)
+$('aiTab').onclick=()=>selectPanel(true)
+function update(){
+  const n=(d.value.match(/\S+/g)||[]).length
+  $('count').textContent=n+(n===1?' word':' words')
+  $('example').hidden=n>0
+  $('undo').disabled=!historyList.length
+  for(const key of ['save','check','detectDraft','compare'])$(key).disabled=!n
+  $('results').replaceChildren()
+  $('offlineHelp').hidden=false
+  $('msg').textContent=''
+}
 d.oninput=()=>{if(!d.value)baseline=null;historyList.length=0;update()}
 function valid(){if(d.value.trim())return true;$('msg').textContent='Add your essay first.';d.focus();return false}
 $('example').onclick=()=>{rememberDraft();baseline=null;d.value='In order to understand how students revise, I asked them to keep a journal. The the entries showed that students often changed their introductions after writing the conclusion.\n\nDue to the fact that only six students responded, these observations are preliminary.';check()}
 $('undo').onclick=()=>{if(historyList.length){const prev=historyList.pop();d.value=prev.text;baseline=prev.baseline}update();if(d.value.trim())check()}
-function check(){update();if(!valid())return;baseline??=d.value;let r=$('results'),t=d.value;r.replaceChildren()
-function note(m,why,replacement){let a=document.createElement('div');a.className='card';a.textContent=why+' · “'+m[0].trim().slice(0,72)+'”';if(replacement){let b=document.createElement('button');b.textContent='Use “'+replacement+'”';b.onclick=()=>{if(t!==d.value)return;rememberDraft();baseline??=t;d.value=t.slice(0,m.index)+replacement+t.slice(m.index+m[0].length);check()};a.append(document.createElement('br'),b)}r.append(a)}
+function check(){selectPanel(false);update();if(!valid())return;$('offlineHelp').hidden=true;baseline??=d.value;let r=$('results'),t=d.value;r.replaceChildren()
+function note(m,why,replacement){let a=document.createElement('div');a.className='card';const detail=document.createElement('small');detail.textContent=why;a.append(detail,document.createTextNode('“'+m[0].trim().slice(0,72)+'”'));if(replacement){let b=document.createElement('button');b.textContent='Use “'+replacement+'”';b.onclick=()=>{if(t!==d.value)return;rememberDraft();baseline??=t;d.value=t.slice(0,m.index)+replacement+t.slice(m.index+m[0].length);check()};a.append(b)}r.append(a)}
 for(let m of t.matchAll(/\b(the|an|a|of|in|and|to|is|for|that|with|on)[ \t]+\1\b/gi))note(m,'Possible repetition',m[1])
 for(let [p,v] of [['in order to','to'],['due to the fact that','because'],['at this point in time','now'],['has the ability to','can'],['a large number of','many'],['in the event that','if'],['for the purpose of','for']])for(let m of t.matchAll(new RegExp('\\b'+p+'\\b','gi')))note(m,'Shorter wording',/^[A-Z]/.test(m[0])?v[0].toUpperCase()+v.slice(1):v)
 for(let m of t.matchAll(/[^.!?\n]+/g))if(m[0].trim().split(/\s+/).length>34)note(m,'Consider splitting this sentence')
-if(!r.children.length)r.textContent='No matches in the local checks. Review spelling, citations and meaning separately.'}
+if(!r.children.length)r.textContent='No matches in these checks. Review spelling and citations separately.'
+else{const title=document.createElement('strong');title.textContent=r.children.length+(r.children.length===1?' suggestion':' suggestions');r.prepend(title)}}
 $('check').onclick=check
 $('save').onclick=()=>{if(!valid())return;let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d.value],{type:'text/plain'}));a.download='essay.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 const selected=()=>stages.filter(([key])=>$(key+'Box').checked)
@@ -206,9 +317,11 @@ function total(){
   const count=selected().length
   $('total').textContent=count+' of 10 review steps'
   const full=$('workflow').value==='full'
-  $('runHelp').textContent=full?'Preview '+count+' steps before running. Optional guides download from GitHub.':'One request with concise instructions.'
+  $('runHelp').textContent=!count?'Select a step in Advanced options.':full?'Preview '+count+' steps. Some guides load from GitHub.':'One AI request.'
   $('run').textContent=full?'Preview full review':($('connection').textContent==='No model selected'?'Connect a model':'Review draft')
   $('run').disabled=!count
+  $('prepare').disabled=!count
+  $('quickTarget').hidden=full
 }
 $('workflow').onchange=total
 for(let [key,title,task] of stages){let l=document.createElement('label'),b=document.createElement('input');b.type='checkbox';b.id=key+'Box';b.onchange=total;l.append(b,' '+title);l.title=task;$('stages').append(l)}
