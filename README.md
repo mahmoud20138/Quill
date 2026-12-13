@@ -1,10 +1,37 @@
 # Quill · Essay editor
 
-**[Download the editor](https://github.com/mahmoud20138/Quill/raw/refs/heads/main/index.html)** · [Review steps](#how-the-review-works) · [Agent instructions](SKILL.md) · [Source credits](sources.json)
+**[Download with Windows launcher](https://github.com/mahmoud20138/Quill/archive/refs/heads/main.zip)** · **[Download the editor](https://github.com/mahmoud20138/Quill/raw/refs/heads/main/index.html)** · [Review steps](#how-the-review-works) · [Agent instructions](SKILL.md) · [Source credits](sources.json)
 
 Quill helps you revise an essay while keeping your own voice. Open one HTML file, paste a draft and decide which edits to accept. You can check common English writing issues offline or use ten editorial guides with a chat or a model on your computer.
 
-The editor is free. It needs no installation, account, API key or server. AI editing requires a separate chat or a running local model. Quill includes no model weights.
+The editor is free. It needs no installation, account, API key or server. AI editing requires a separate chat, a local model or a cloud API. Quill includes no model weights.
+
+## Connect a local LLM or API
+
+**On Windows**, [download the ZIP](https://github.com/mahmoud20138/Quill/archive/refs/heads/main.zip), extract it and double-click **Start-Quill.cmd** with Python 3.10+ installed. On macOS or Linux run `python3 launch.py`. Keep the terminal open while editing. The launcher uses the Python standard library and serves Quill only on your computer. It does not install or start a model.
+
+You can also open **index.html** directly without Python. Some servers block requests from local files. Use the launcher if that happens.
+
+1. Click **Connect model** at the top of Quill. Choose a provider below.
+2. For a local model, start its API server and load a model. For a cloud service, enter your own API key. Check the displayed destination before entering a key.
+3. Click **Load models** and select a chat model in **Model ID**, or type its exact ID. Some providers allow chat requests without listing models.
+4. Click **Test model**. Quill sends only “Reply with OK.” This is a real inference request and may incur a small charge. Click **Use model** when ready.
+5. Paste an essay and choose **Quick AI edit** for one request. For full guides choose **Start full review → Run with a connected model → Run remaining steps**. Review the proposed text before applying it.
+6. Choose **Model settings → Disconnect** to drop the active connection. Reloading also clears it. Closing settings without saving keeps your previous connection.
+
+| Provider | Default API base | Setup |
+| --- | --- | --- |
+| [LM Studio](https://lmstudio.ai/docs/developer/openai-compat) | `http://127.0.0.1:1234/v1` | Start the local server |
+| [Ollama](https://docs.ollama.com/api/openai-compatibility) | `http://127.0.0.1:11434/v1` | Use an installed chat model |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) | `http://127.0.0.1:8080/v1` | Start llama-server with a GGUF model |
+| [OpenRouter](https://openrouter.ai/docs/quickstart) | `https://openrouter.ai/api/v1` | Use a provider/model ID |
+| [OpenAI](https://platform.openai.com/) | `https://api.openai.com/v1` | Use an API key and a Chat Completions model |
+| [Gemini](https://ai.google.dev/gemini-api/docs/openai) | `https://generativelanguage.googleapis.com/v1beta/openai` | Use the OpenAI-compatible interface |
+| Custom | Your own base URL | Supports OpenAI-compatible chat completions and optional bearer authentication |
+
+Quill appends `/models` and `/chat/completions`. Only non-streaming chat completions with text replies are supported. The launcher allows the listed services plus custom loopback ports with an empty path or `/v1`. Custom remote HTTPS services require direct browser mode and permission from the provider for browser requests.
+
+**Privacy and costs.** Use a trusted local copy. The API key stays in page memory and is sent as a bearer credential to the selected server, through your loopback launcher if used. Quill never saves it to local storage or includes it in prompts. Avoid saving it in browser autofill. Never put credentials in the URL, source files or GitHub. A cloud review sends your essay and relevant sample to the chosen service. Full reviews may make ten large requests. Start with a short example and check your provider's pricing and limits.
 
 ## Try it in a minute
 
@@ -43,18 +70,18 @@ Eight guides ship inside the editor. Quill requests the other two original SKILL
 | --- | --- |
 | **Copy this step** | Use any chat. Paste the prompt there, then paste its response back in Quill. Click **Use response and continue**. |
 | **Copy all in one prompt** | Use a chat with a large context window. The prompt includes the remaining guides and essay. Review the result in that chat and transfer the revision manually. |
-| **Run remaining steps on a local model** | Automate one request per selected guide using the local server described below. |
+| **Run with a connected model** | Automate one request per selected guide using your configured local or cloud provider. |
 | **Copy-ready short prompt** | Get a compact summary of the selected steps without loading the full guides. |
 
 In step-by-step mode, each request includes the current guide's complete main Markdown file, your original essay, the latest revision and previous notes. Samples go to the first two voice-related steps only. Voice profiling, writing coach and reader review add notes without replacing the essay. Editing steps expect the full essay followed by a separate line containing `<<<NOTES>>>` and a brief explanation. If a response has the wrong format, correct it or retry the step.
 
 At the end, compare the revision with the original before choosing **Apply revision**. A basic check flags changes to numbers, common quotation marks and citation patterns. It cannot validate meaning or evidence. **Save text** keeps the revised essay. Closing the review discards its progress.
 
-### Automatic local review
+### Troubleshooting
 
-1. Start a trusted local server with an OpenAI-compatible chat completions API on `127.0.0.1` at port 1234, 8080 or 11434. Load a model and copy its exact ID.
-2. Open **Run remaining steps on a local model**, select the port, enter the ID and choose **Run on this computer**. No token is sent. The server must allow browser requests from the editor's origin.
-3. Use **Stop** to interrupt and resume from the current step. If the browser blocks loopback requests, use manual mode. Keep your server bound to loopback.
+- **Connection failed** — Check that the server is running and the port matches. Try the local launcher if browser requests are blocked.
+- **401 or 403** — Verify credentials, access and the selected endpoint. **404** can indicate a wrong model or base URL. **429** means you should check rate limits or quota.
+- **Long requests** — Use **Stop** to interrupt a staged review. Completed steps remain available while the review window stays open. A provider may still process or bill an interrupted request.
 
 The proofreading guide alone exceeds 50,000 characters. Allow enough context for the guide, two draft copies, notes and the output. The displayed character count is approximate for token budgeting. Models may ignore some instructions. Quill never runs upstream scripts or fetches related files referenced inside a guide.
 
@@ -75,7 +102,7 @@ The proofreading guide alone exceeds 50,000 characters. Allow enough context for
 
 ## Privacy and responsible use
 
-Quill has no analytics or hosted essay backend. Basic checks and prompt assembly run in the browser. Full review can contact GitHub for two public guides. Automatic mode sends each request to your chosen local server, which may log or forward data depending on your configuration. Browser extensions and enhanced spellcheck may have their own data policies. The prompt contains your essay and, when applicable, your writing sample. Once you paste it into another service, that service's privacy terms and usage limits apply.
+Quill has no analytics or hosted essay backend. Basic checks and prompt assembly run in the browser. Full review can contact GitHub for two public guides. Automatic mode sends each request to your chosen local or cloud server. Browser extensions and enhanced spellcheck may have their own data policies. The prompt contains your essay and, when applicable, your writing sample. Once you paste it into another service, that service's privacy terms and usage limits apply.
 
 Keep your original drafts, follow your institution's AI policy and disclose assistance when required. Quill cannot guarantee a detector score or watermark status.
 
@@ -97,6 +124,7 @@ python generate.py
 python -m pip install playwright
 python -m playwright install chromium
 python test.py
+python test_connections.py
 git submodule update --init upstream/style upstream/reader
 python test_review.py
 ```

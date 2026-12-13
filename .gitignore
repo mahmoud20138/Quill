@@ -1,1 +1,4 @@
 Quill-local.html
+__pycache__/
+.env
+.env.*

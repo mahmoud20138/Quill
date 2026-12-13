@@ -49,7 +49,9 @@ with sync_playwright() as pw:
         assert all(texts[k] in joined for k in order)
         assert page.evaluate("document.querySelector('#review').scrollWidth<=document.querySelector('#review').clientWidth")
         page.click('#automatic summary')
+        page.click('#change')
         page.fill('#model','mock')
+        page.click('#useConfig')
         page.click('#auto')
         page.wait_for_selector('#finished')
         assert len(calls)==10

@@ -8,18 +8,25 @@
 #review pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto}
 #review progress{width:100%;accent-color:#14584d}#notice{color:#8b3e11}
 #review button{margin:4px 0}#review [hidden]{display:none}#inventory{line-height:1.9}
+#settings{width:min(520px,96%);max-height:92vh;overflow:auto}
+#settings input,#settings select{display:block;font:16px system-ui;border:1px solid #aac1ba;padding:10px;width:100%;border-radius:8px;margin:4px 0 10px}
+#settings p,#settings small,#destination,#connection,#quickTarget{overflow-wrap:anywhere}
+#settings small{display:block;margin:8px 0}
+#connection{display:block;margin:10px 0}
+#quick{margin-top:8px}#settings button{margin:5px 0}#connectionStatus{color:#174f46}
 </style>
-<main><nav><b>✎ Quill</b><small>Free · Works offline · No account</small></nav>
+<main><nav><b>✎ Quill</b><button id=config>Connect model</button></nav>
 <h1>Keep your voice.</h1><p>Check English wording offline or run a guided review with your own AI model.</p>
 <section><article><header><strong>Your essay</strong><button id=example>Try an example</button></header>
 <textarea aria-label="Your essay" id=draft dir=auto placeholder="Paste or write your essay here…" spellcheck=true></textarea>
 <div class=row><span id=count></span><button id=undo>Undo</button><button id=save>Save text</button><button id=check class=primary>Check draft</button></div>
 <details><summary>Add a writing sample for AI review</summary><small>Optional. Paste up to three samples of your own writing, separated by blank lines.</small><textarea id=sample dir=auto aria-label="Writing sample" placeholder="Paste a sample here…"></textarea></details></article>
 <aside><h2>Editing notes</h2><div id=results aria-live=polite>Choose Check draft for local suggestions on repetition, wordiness and long sentences.</div>
-<details open><summary>AI review</summary><div class=row><label for=mode>Editing level</label><select id=mode><option>Light</option><option selected>Balanced</option><option>Deep</option></select></div><p id=hint></p>
+<details open><summary>AI review</summary><small id=connection></small><div class=row><label for=mode>Editing level</label><select id=mode><option>Light</option><option selected>Balanced</option><option>Deep</option></select></div><p id=hint></p>
 <details><summary id=total></summary><div id=stages></div></details>
+<button id=quick>Quick AI edit · 1 request</button><small id=quickTarget></small>
 <button id=full class=primary>Start full review →</button>
-<p><small>Uses the complete selected guides. Downloads two public guides from GitHub if selected. Your essay stays here until you choose a model or paste a prompt.</small></p>
+<p><small>Uses the complete selected guides. Downloads two public guides from GitHub if selected. Starting a review does not send your essay. Running AI steps sends it to your chosen provider.</small></p>
 <button id=prepare>Copy-ready short prompt</button>
 <details><summary>Guide credits and licenses</summary><pre id=licenses style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre></details></details></aside></section><p id=msg role=status></p>
 <dialog id=modal><header><h2>Review your prompt</h2><button id=closeBtn>Close</button></header><p>Copy this into a chat you trust. It includes your draft and any sample shown below. Check the service’s privacy terms before pasting.</p><textarea readonly id=prompt aria-label="Review prompt"></textarea><div class=row><button class=primary id=copy>Copy prompt</button><a href="https://chatgpt.com/" target=_blank rel=noopener>Open ChatGPT ↗</a></div><p id=statusText role=status></p></dialog><dialog id=review>
@@ -31,15 +38,14 @@
 <progress id=meter></progress>
 <h3 id=current></h3>
 <div id=active>
-<p>Copy this step into your AI chat, then paste its response below. Use a fresh chat for each step if space is limited.</p>
+<p id=manualHint>Copy this step into your AI chat, then paste its response below. Use a fresh chat for each step if space is limited.</p>
 <div class=row><button id=one class=primary>Copy this step</button><button id=all>Copy all in one prompt</button></div>
 <small id=size></small>
 <details><summary>Preview this step</summary><textarea id=stageText readonly aria-label="Current instructions"></textarea></details>
-<details id=automatic><summary>Run remaining steps on a local model</summary>
-<p>Start an OpenAI-compatible server on your computer. Each step sends the draft, prior edits, notes and relevant sample to the selected local server. Use a trusted server with enough context.</p>
-<label>Server <select id=port><option>1234</option><option>8080</option><option>11434</option></select></label>
-<label>Model ID <input id=model placeholder="Exact model ID from your local server"></label>
-<button id=auto>Run on this computer</button> <button id=stop hidden>Stop</button></details>
+<details id=automatic><summary>Run with a connected model</summary>
+<p id=destination></p><button id=change>Connection settings</button>
+<p>Each request sends your essay, guide, edits, notes and relevant samples. Cloud providers may charge per request.</p>
+<button id=auto class=primary>Run remaining steps</button> <button id=stop hidden>Stop</button></details>
 <label for=reply>Response for this step</label><textarea id=reply dir=auto placeholder="Paste the AI response here"></textarea>
 <button id=advance class=primary>Use response and continue</button>
 </div>
@@ -48,7 +54,19 @@
 <label for=after>Proposed revision</label><textarea id=after dir=auto></textarea>
 <p id=guard></p><button id=apply class=primary>Apply revision</button></div>
 <details id=logPanel><summary>Completed steps and notes</summary><div id=log></div></details>
-</div></dialog></main>
+</div></dialog><dialog id=settings aria-labelledby=settingsTitle>
+<header><h2 id=settingsTitle>Connect a model</h2><button id=cancelConfig>Close</button></header>
+<label>Provider<select id=provider></select></label>
+<label>API base URL<input id=base type=url autocomplete=off spellcheck=false placeholder="https://example.com/v1"></label>
+<small id=routeInfo></small>
+<label>API key · optional for local servers<input id=token type=password autocomplete=new-password spellcheck=false placeholder="Bearer token"></label>
+<small>Use only a trusted endpoint. Quill keeps your key in this tab until you disconnect or reload. Changing the provider or URL clears the key.</small>
+<div class=row><button id=discover>Load models</button><button id=ping>Test model</button></div>
+<label>Model ID<input id=model list=models autocomplete=off spellcheck=false placeholder="Load models or type the exact ID"></label><datalist id=models></datalist>
+<small>Testing sends only “Reply with OK.” Model calls may cost money. Loading models requests the provider’s model list.</small>
+<p id=connectionStatus role=status></p>
+<div class=row><button id=forget>Disconnect</button><button id=useConfig class=primary>Use model</button></div>
+</dialog></main>
 <script>
 const stages=STAGES_DATA,rules=RULES_DATA,$=id=>document.getElementById(id),d=$('draft'),historyList=[]
 function update(){ $('count').textContent=(d.value.match(/\S+/g)||[]).length+' words';$('undo').disabled=!historyList.length;$('results').textContent='Check your draft to see suggestions.';$('msg').textContent=''}

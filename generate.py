@@ -38,7 +38,7 @@ for source in sources:
 assert set(guides)=={s[0] for s in stages}
 def js(obj):
     return json.dumps(obj).replace('<',r'\u003c')
-engine='const guides='+js(guides)+';\n'+P('review.js').read_text()
+engine='const guides='+js(guides)+';\n'+'const providers='+js(json.loads(P('providers.json').read_text()))+';\n'+P('connections.js').read_text()+'\n'+P('review.js').read_text()
 html=P('template.html').read_text().replace('STAGES_DATA',js(stages)).replace('RULES_DATA',js(rules)).replace('ENGINE_CODE',engine)
 import html as markup
 html=html.replace('id=licenses></pre>','id=licenses>'+markup.escape('\n\n'.join(credits))+'</pre>')
