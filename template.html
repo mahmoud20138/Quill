@@ -79,6 +79,18 @@ ins{text-underline-offset:3px}
 #removeProfile{color:#993434}
 #settings #connectionStatus:not(:empty){position:sticky;bottom:0;padding:9px 12px;background:#fff4d9;border-radius:6px}
 #runHelp{display:block;margin-top:8px}
+#detectDraft{width:100%;margin-top:12px}
+#detector{margin:8px 0 10px;border:1px solid #d0dfd8;border-radius:12px;padding:0 14px;background:#f7faf7}
+#detector[open]{padding-bottom:12px}
+#detectorKey{font-size:16px;padding:9px;border:1px solid #a5c3bc;border-radius:8px;width:100%}
+#percentages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.scorecard{background:white;border:1px solid #d5e4dc;border-radius:10px;padding:12px}
+.scorecard small{color:#884116}
+.scorebar{height:10px;border-radius:6px;margin:8px 0}
+.scorelabels{display:flex;flex-wrap:wrap;justify-content:space-between;font-weight:600;font-size:14px;color:#126451}
+.scorelabels span:first-child{color:#943e12}
+#scanMessage{color:#854311;overflow-wrap:anywhere}
+#wordShare{background:#e7eef7;color:#284867}
 </style>
 <main><nav><b><img alt="" width="44" height="44" src="assets/quill.png">Quill</b><button id=config>Connect model</button></nav>
 <h1>Keep your <em>voice.</em></h1><p>Check English wording offline or run a guided review with your own AI model.</p>
@@ -87,6 +99,7 @@ ins{text-underline-offset:3px}
 <div class=row><span id=count></span><button id=undo>Undo</button><button id=save>Save text</button><button id=check class=primary>Check draft</button></div>
 <details><summary>Add a writing sample for AI review</summary><small>Optional. Paste up to three samples of your own writing, separated by blank lines.</small><textarea id=sample dir=auto aria-label="Writing sample" placeholder="Paste a sample here…"></textarea></details></article>
 <aside><h2>Editing notes</h2><div id=results aria-live=polite>Choose Check draft for local suggestions on repetition, wordiness and long sentences.</div>
+<button id=detectDraft>AI vs human %</button>
 <details open><summary>AI review</summary><small id=connection></small><div class=row><label for=mode>Editing level</label><select id=mode><option>Light</option><option selected>Balanced</option><option>Deep</option></select></div><p id=hint></p>
 <div class=row><label for=workflow>Review</label><select id=workflow><option value=quick>Quick</option><option value=full>Full</option></select></div>
 <small id=runHelp></small><button id=run class=primary>Review draft</button><small id=quickTarget></small>
@@ -115,7 +128,15 @@ ins{text-underline-offset:3px}
 <button id=advance class=primary>Use response and continue</button></details>
 </div>
 <div id=finished hidden>
-<div class=stats role=status><span id=differenceCount></span><span id=removedCount></span><span id=addedCount></span></div>
+<div class=stats role=status><span id=differenceCount></span><span id=removedCount></span><span id=addedCount></span><span id=wordShare></span></div>
+<details id=detector><summary>AI vs human % · Sapling estimate</summary>
+<div id=percentages aria-live=polite></div>
+<p><small>AI-like is the share of text in sentences Sapling flags. Human-like is the remainder. These estimates can be wrong and cannot establish authorship.</small></p>
+<label for=detectorKey>Sapling API key</label>
+<input id=detectorKey type=password autocomplete=new-password placeholder="Separate from your editing API key">
+<small>Only unscored drafts are sent to <a href="https://sapling.ai/docs/api/detector/" target=_blank rel="noopener noreferrer" style="padding:0;border:none;background:none;text-decoration:underline">Sapling</a>. Charges may apply. Quill requests zero retention and clears this key when you close the review.</small>
+<div class=row><button class=primary id=scan>Analyze</button><button hidden id=cancelScan>Stop analysis</button></div>
+<div id=scanMessage role=status></div></details>
 <div id=diffViews role=group aria-label="Compare versions">
 <button data-view=splitDiff>Old vs new</button><button data-view=inlineDiff>Inline</button><button data-view=editList>Changes only</button>
 </div>

@@ -63,10 +63,11 @@ class Handler(BaseHTTPRequestHandler):
             page=(ROOT/'index.html').read_bytes()
             tag=f'<meta name="quill-bridge" content="{SECRET}">'.encode()
             return self.reply(200,page.replace(b'<title>',tag+b'<title>',1),'text/html; charset=utf-8')
-        if (self.command,self.path) not in [('GET','/api/models'),('POST','/api/chat/completions')]:
+        if (self.command,self.path) not in [('GET','/api/models'),('POST','/api/chat/completions'),('POST','/api/detect')]:
             return self.reply(404)
         base=self.headers.get('X-Quill-Base','')
-        if self.headers.get('X-Quill-Bridge')!=SECRET or not allowed(base):
+        detector=self.path=='/api/detect'
+        if self.headers.get('X-Quill-Bridge')!=SECRET or (not detector and not allowed(base)):
             return self.reply(403)
         headers={'Content-Type':'application/json'}
         if self.headers.get('Authorization'):
@@ -85,7 +86,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
         # Handle upstream errors separately. Never retry a failed browser write.
         try:
-            req=Request(base+self.path[4:],data=body,headers=headers,method=self.command)
+            endpoint='https://api.sapling.ai/api/v1/aidetect' if detector else base+self.path[4:]
+            req=Request(endpoint,data=body,headers=headers,method=self.command)
             with build_opener(ProxyHandler({}),NoRedirect()).open(req,timeout=600) as response:
                 payload=response.read(LIMIT+1)
         except HTTPError as exc:

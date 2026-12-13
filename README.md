@@ -43,6 +43,14 @@ Click **Compare drafts** to paste a second version or inspect the offline edits 
 
 Counts describe text changes, not writing quality. Punctuation and spacing can change without altering word counts. For very large rewrites, Quill may highlight whole drafts to keep the editor responsive.
 
+## AI vs human estimates
+
+Paste your essay and click **AI vs human %**, or open that panel when comparing drafts. Enter a separate [Sapling detector API key](https://sapling.ai/docs/api/detector/) and check the number of drafts before pressing **Send to Sapling**. This optional action sends the displayed unscored drafts to Sapling. Charges may apply. The editor requests zero retention and keeps detector results and the detector key only for the current review. The launcher can help if your browser blocks the direct request.
+
+**AI-like** is Sapling’s `ai_fraction` expressed as a percentage. It measures the share of non-whitespace characters in sentences scoring at least 0.5. **Human-like** is the remaining share. Neither value proves authorship. Short passages and mixed writing can be misclassified. A missing fraction is shown as unavailable. Changing a draft invalidates its displayed result until you request another scan or restore the exact previously scored text.
+
+The free offline comparison also shows the percentage of revised words marked as additions. This counts edited wording regardless of who edited it. No detector runs automatically.
+
 ## Connect a local LLM or API
 
 **On Windows**, [download the ZIP](https://github.com/mahmoud20138/Quill/archive/refs/heads/main.zip), extract it and double-click **Start-Quill.cmd** with Python 3.10+ installed. On macOS or Linux run `python3 launch.py`. Keep the terminal open while editing. The launcher uses the Python standard library and serves Quill only on your computer. It does not install or start a model.
@@ -135,7 +143,7 @@ The proofreading guide alone exceeds 50,000 characters. Allow enough context for
 
 ## Privacy and responsible use
 
-Quill has no analytics or hosted essay backend. Basic checks and prompt assembly run in the browser. Full review can contact GitHub for two public guides. Automatic mode sends each request to your chosen local or cloud server. Browser extensions and enhanced spellcheck may have their own data policies. The prompt contains your essay and, when applicable, your writing sample. Once you paste it into another service, that service's privacy terms and usage limits apply.
+Quill has no analytics or hosted essay backend. Running the optional detector sends text to Sapling even if your editing model is local. Basic checks and prompt assembly run in the browser. Full review can contact GitHub for two public guides. Automatic mode sends each request to your chosen local or cloud server. Browser extensions and enhanced spellcheck may have their own data policies. The prompt contains your essay and, when applicable, your writing sample. Once you paste it into another service, that service's privacy terms and usage limits apply.
 
 Keep your original drafts, follow your institution's AI policy and disclose assistance when required. Quill cannot guarantee a detector score or watermark status.
 
@@ -158,6 +166,7 @@ python -m pip install playwright
 python -m playwright install chromium
 python test.py
 python test_compare.py
+python test_detection.py
 python test_connections.py
 python test_profiles.py
 python test_launcher.py

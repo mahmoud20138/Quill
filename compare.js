@@ -41,6 +41,10 @@ function showComparison(){
   const {parts,coarse}=changesBetween(a,b)
   const edits=parts.filter(p=>p.same===undefined)
   const oldWords=words(a),newWords=words(b)
+  const added=edits.reduce((n,e)=>n+words(e.new),0)
+  $('wordShare').hidden=coarse||!newWords||!edits.length
+  $('wordShare').textContent=(newWords?Math.round(100*added/newWords):0)+'% of revised words are new'
+  refreshScan()
   $('oldCount').textContent=oldWords+' words'
   $('newCount').textContent=newWords+' words'
   $('differenceCount').textContent=coarse?'Large rewrite · comparing whole drafts':
@@ -86,6 +90,7 @@ function setView(view){
 }
 for(const btn of document.querySelectorAll('[data-view]'))btn.onclick=()=>setView(btn.dataset.view)
 $('after').oninput=()=>{
+  refreshScan()
   reviewWarning()
   clearTimeout(pendingDiff)
   pendingDiff=setTimeout(showComparison,140)
