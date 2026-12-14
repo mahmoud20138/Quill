@@ -79,7 +79,9 @@ with sync_playwright() as pw:
         assert p.input_value('#after')==drafts[2]
         p.click('#exitReview')
         # A review preview gates each LLM request. The detector is a separate service.
+        p.click('#optionsBtn')
         p.check('#pauseReview')
+        p.click('#doneOptions')
         calls.clear()
         scores=[1,.55,.15]
         edits=drafts[:2]
@@ -102,7 +104,9 @@ with sync_playwright() as pw:
         assert calls==['score','edit','score','edit','score']
         p.click('#closeActivity')
         p.click('#exitReview')
+        p.click('#optionsBtn')
         p.uncheck('#pauseReview')
+        p.click('#doneOptions')
         held=[]
         p.route('**/chat/completions',lambda route:held.append(route))
         scores=[1]

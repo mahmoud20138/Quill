@@ -7,21 +7,20 @@
   <a href="https://github.com/mahmoud20138/Quill/raw/refs/heads/main/index.html"><strong>Download editor</strong></a> &nbsp; · &nbsp;
   <a href="https://github.com/mahmoud20138/Quill/archive/refs/heads/main.zip"><strong>Get Windows launcher</strong></a> &nbsp; · &nbsp;
   <a href="#connect-a-local-llm-or-api">Connect a model</a> &nbsp; · &nbsp;
-  <a href="#multi-agent-review">Build a team</a> &nbsp; · &nbsp;
   <a href="#inspect-llm-activity">Inspect requests</a> &nbsp; · &nbsp;
   <a href="#the-ten-guides">Explore the guides</a>
 </p>
 
-Quill helps you revise an essay while keeping your own voice. Open the free HTML editor, paste a draft and decide which edits to accept. Basic checks work offline without an account. For deeper feedback, use a local model, cloud API or separate AI chat.
+Paste your text and click **Review draft**. Quill shows the original and proposed revision together. Basic English checks work offline for free. Connect one local model or cloud API for an AI edit in a single request.
 
-![Quill showing a sample essay beside three suggested edits](assets/editor.webp)
+![Quill’s editor with one Review draft button](assets/editor.webp)
 
 ## Try it in a minute
 
-1. **Download** [index.html](https://github.com/mahmoud20138/Quill/raw/refs/heads/main/index.html) and open the saved file in your browser. If you see source code, save the page as `index.html` and open it from your Downloads folder.
-2. Choose **Try an example**, or paste your essay and select **Offline → Check draft**. Switch to **AI review** for model-assisted edits.
-3. Select a suggestion to apply it. Use **Undo** to reverse the last suggested edit. Manual typing clears the suggestion history.
-4. Click **Save text** to download your current draft as `essay.txt`. Save before closing the tab. Quill has no autosave.
+1. Download [index.html](https://github.com/mahmoud20138/Quill/raw/refs/heads/main/index.html) and open the saved file in your browser. If the link shows source code, save it as `index.html`.
+2. Paste your text or choose **Try an example**. Click **Review draft** or press **Ctrl + Enter** (**⌘ + Enter** on Mac).
+3. Inspect the changes. Choose **Copy revision**, **Apply revision**, or **Close** to keep your original. Use **Undo** to reverse an applied revision.
+4. Choose **Save text** to download your current draft as `essay.txt`. Save before closing the tab. Quill has no autosave.
 
 ### Example
 
@@ -35,7 +34,7 @@ The local checker looks for selected repeated words, seven wordy expressions and
 
 ## Compare drafts
 
-Click **Compare drafts** to paste a second version under **Edit revised text** or inspect the offline edits you accepted after **Check draft**. Choose **Use current draft as original** to start a fresh comparison. Quick AI edits and full reviews open the same view automatically. Comparison runs locally without calling an AI model.
+The review opens a comparison automatically. To compare two versions yourself, choose **Compare drafts** and paste the other version under **Edit revised text**. **Use current draft as original** sets a fresh baseline after an edit.
 
 ![Quill showing the original and revised versions of an essay with three highlighted changes](assets/comparison.webp)
 
@@ -69,11 +68,12 @@ Use **Stop** to end an active run. The best scoring draft appears in the compari
 
 You can also open **index.html** directly without Python. Some servers block requests from local files. Use the launcher if that happens.
 
-1. Click **Model settings** at the top of Quill. Choose a provider below.
+1. Click **Connect model** at the top of Quill. If a model is already connected, this button reads **Model settings**.
 2. For a local model, start its API server and load a model. For a cloud service, enter your own API key. Check the displayed destination before entering a key.
 3. Click **Load models** and select a chat model in **Model ID**, or type its exact ID. Some providers allow chat requests without listing models.
 4. Click **Test model**. Quill sends only “Reply with OK.” This is a real inference request and may incur a small charge. Optionally save the connection as described below. Click **Use model** when ready.
-5. Paste an essay and select **AI review → Quick → Review draft** for one request. For the full guides select **Full → Preview full review**, then click **Run** with the displayed step count. Review the proposed text before applying it.
+5. Paste your essay and click **Review draft**. The bottom bar shows the model and destination. For local English checks while keeping your model connected, choose **Options → Use offline checks while connected**.
+
 6. Choose **Model settings → Disconnect** to drop the active connection. Reloading also clears the active connection. Saved profiles remain locked until you unlock them again. Closing settings without saving keeps your previous connection.
 
 | Provider | Default API base | Setup |
@@ -88,28 +88,23 @@ You can also open **index.html** directly without Python. Some servers block req
 
 Quill appends `/models` and `/chat/completions`. Chat completions use a single JSON reply by default. You can also enable streaming for compatible text models. The launcher allows the listed services plus custom loopback ports with an empty path or `/v1`. Custom remote HTTPS services require direct browser mode and permission from the provider for browser requests.
 
-**Privacy and costs.** Use a trusted local copy. API keys stay in memory unless you explicitly save an encrypted profile. Quill sends the active key as a bearer credential to your selected provider, through your loopback launcher if used. It does not include keys in prompts. Avoid saving it in browser autofill. Never put credentials in the URL, source files or GitHub. A cloud review sends your essay and relevant sample to the chosen service. Full reviews may make ten large requests. Start with a short example and check your provider's pricing and limits.
+**Privacy and costs.** Use a trusted local copy. API keys stay in memory unless you explicitly save an encrypted profile. Quill sends the active key as a bearer credential to your selected provider, through your loopback launcher if used. It does not include keys in prompts. Avoid saving it in browser autofill. Never put credentials in the URL, source files or GitHub. A cloud review sends your essay and relevant sample to the chosen service. **Review draft** sends one editing request when a model is active. Model tests and optional detector features have separate controls and may cost extra.
 
-## Multi-agent review
+## Review options
 
-Give each review step its own model, or let one model play several roles. Quill runs the workflow in the browser. The same downloaded editor works with the local launcher and needs no LangGraph installation.
+You can start with the defaults. **Options** lets you adjust the single editor or prepare a prompt to copy into a separate chat.
 
-1. Connect your main model in **Model settings** and paste your draft. Open **AI review**, choose **Multi-agent** under **Review type**, then click **Set up team**. For a short first run, choose **Light**.
-2. Pick an **AI orchestrator**. In any role’s menu, choose **+ Add model** to enter another model ID, change provider or unlock a saved profile. Click **Add to team** to assign it to that role. Other roles can now reuse it.
-3. Open **View destinations** and check the remaining call count, models and API addresses. **Preview & send one call** lets you approve just the next call and inspect the result. **Run team** continues through the whole list. Enable **Preview each LLM request before sending** in the main AI panel to approve each call individually.
-4. Follow progress in **LLM activity**. Review the comparison and **Completed steps and notes** to see each agent’s model, focus and feedback. Your draft changes only when you select **Apply revision**.
-
-![A Light review with separate models for planning, copy editing and proofreading](assets/team.webp)
-
-| Stage | What happens |
+| Level | What the editor does |
 | --- | --- |
-| Plan | The orchestrator reads the original and selected tasks, orders the specialists and gives each a specific focus. Quill validates the role list and keeps the model assignments you chose. |
-| Specialists | Each selected specialist runs once, in sequence, with its guide, the original, the latest draft and earlier notes. Only the voice and style roles receive the writing sample directly. Later notes can reflect it. |
-| Final review | The orchestrator compares the team's draft and notes with the original, reconciles edits and returns a revision for your approval. |
+| Light | Checks copy and proofreading issues only |
+| Balanced | Uses all ten checks for clarity, precision and voice |
+| Deep | Also allows changes to paragraph order and structure |
 
-**Call budget.** Light uses two specialists and two orchestrator calls. All ten specialists with orchestration use twelve calls. Choose **Off · fixed order** in the orchestrator menu to skip both orchestrator calls and retain per-step model selection. Provider charges and context limits apply to each request. Quick, Full and detector-based Auto review continue to use the main model.
+Expand **Writing sample** to include an example of your own voice. It is included only if voice or style is selected. Expand the check count to choose which instructions to include. **View prompt** lets you examine or copy the instructions and draft without sending them to a model.
 
-**Recovery and privacy.** Stop and resume while the review is open. A failed step pauses the run. Inspect the response, then retry that step or change a pending specialist’s model. If planning fails, you can switch to fixed order. If final review fails, choose **Compare without final review** to inspect the last specialist draft. An interrupted request may still be billed. Closing the review discards unfinished work. Team assignments stay in this tab until you reset them, change the main connection, disconnect or reload. Saved encrypted profiles remain separate.
+By default Quill combines short instructions for all selected checks into a single prompt. For a model with a large context window, enable **Include full guides in the same request**. Eight guides are bundled. If selected, style and reader guides load from GitHub at pinned revisions. These downloads contain no draft or model key. Quill verifies their SHA-256 checksums and reports any local alternatives it used. The combined prompt can be very long. Check the size in **View prompt** first.
+
+Offline review always uses the local English rules. The optional detector and its automatic review rounds run only when you start them separately.
 
 ## Inspect LLM activity
 
@@ -118,19 +113,18 @@ Open **LLM activity** at the top of Quill or click the activity line during a re
 | Goal | Steps |
 | --- | --- |
 | Try a model without sharing your essay | Connect your model. Open **LLM activity → Send a custom prompt**, type a message and click **Send prompt**. Only that message goes into the chat. The editor stays unchanged. |
-| Read the prompt before sending | In **AI review**, check **Preview each LLM request before sending**. For Quick review, click **Preview & send**. Read the system instructions and user message, then choose **Send request** or **Cancel request**. |
-| Work through a full review | Select **Full → Preview full review → Preview & send one step**. Quill pauses after that guide. Alternatively, run all steps with previews enabled and approve each request individually. |
+| Inspect a request before sending | Select **Options → Preview the request before sending**. Click **Preview & send**, read the messages, then choose **Send request** or **Cancel request**. |
 | Watch the text arrive | Enable **Stream replies** in **LLM activity** before sending. Quill displays partial text and the time to the first text chunk. If the provider rejects streaming, turn it off and try again. |
 
 ![An example prompt and reply in the LLM activity panel using a simulated local model](assets/activity.webp)
 
-Preview applies to Quick, Full, Multi-agent and Auto review model calls. Model discovery, **Test model**, custom prompts and Sapling scans have their own send buttons. Auto review can send its initial scan to Sapling before the first editing preview. Cancelling a preview prevents that model request. Stopping a request already sent may still incur charges. Quill does not automatically retry failed requests or apply interrupted replies.
+Preview applies to the main editing request and optional Auto review editing calls. Model discovery, **Test model**, custom prompts and Sapling scans have their own send buttons. Auto review can send its initial scan to Sapling before the first editing preview. Cancelling a preview prevents that model request. Stopping a request already sent may still incur charges. Quill does not automatically retry failed requests or apply interrupted replies.
 
 **Keep your drafts private.** The panel keeps the latest 20 model calls and previews in memory in this tab, including draft text and writing samples. Closing the review leaves these entries available. **Clear history**, disconnecting or reloading removes them. Quill excludes request headers, masks configured keys in the activity view and displays selected response fields. Check copied text for sensitive details before sharing it.
 
 ## Save API connections
 
-1. Open **Model settings**. Fill in the provider, URL, key if required, and model ID.
+1. Open **Connect model** or **Model settings**. Fill in the provider, URL, key if required, and model ID.
 2. Open **Save a connection** (or **Saved connections**). Enter a non-sensitive profile name and a unique passphrase of at least ten characters. Click **Save encrypted profile**, then **Use model**.
 3. Next time, select the profile, enter its passphrase and click **Unlock**. Verify the URL before clicking **Use model**. Unlocking alone sends no request.
 4. **Delete saved** removes the selected saved copy. **Disconnect** separately clears the active connection.
@@ -139,33 +133,7 @@ Quill encrypts each profile with AES-GCM using a key derived from your passphras
 
 The launcher defaults to `http://127.0.0.1:49393/`. Close any previous Quill terminal with Ctrl+C before restarting. If another application uses this port, set the `QUILL_PORT` environment variable to a free port and keep using that same port.
 
-## Get a deeper review
-
-Select **AI review** and choose the editing level. Under **Advanced options**, expand the review steps to customize the prompt. You can add an earlier piece of your own writing as a voice sample. Choose a sample written for a similar audience.
-
-| Level | Best for | Scope |
-| --- | --- | --- |
-| Light | A final proofread | Copy editing and proofreading only |
-| Balanced | A complete draft | Sentence clarity, voice and feedback on the argument |
-| Deep | An early draft | Paragraph order, reasoning and a fuller revision |
-
-Choose **Balanced** or **Deep** and select **Full → Preview full review**. Check for **10 of 10 original guides loaded**. Expand **Guide sources** to see exactly which documents are available. Light uses only copy editing and proofreading.
-
-Eight guides ship inside the editor. Quill requests the other two original SKILL.md files from GitHub at pinned revisions and verifies their SHA-256 checksums. No essay text goes into these requests. If the downloads fail, use the links on the review screen to save each raw file and load it with the adjacent file picker. Do this before starting the steps. The editor labels any Quill fallback still in use.
-
-## How the review works
-
-| Option | When to use it |
-| --- | --- |
-| **Manual review and prompts → Copy this step** | Use any chat. Paste the prompt there, then paste its response back in Quill. Click **Use response and continue**. |
-| **Manual review and prompts → Copy all in one prompt** | Use a chat with a large context window. The prompt includes the remaining guides and essay. Review the result in that chat and transfer the revision manually. |
-| **Multi-agent → Set up team** | Assign a different model to each step and optionally use an AI orchestrator to plan and review the edits. |
-| **Run steps** | Automate one request per selected guide using your configured local or cloud provider. |
-| **Advanced options → Copy short prompt** | Get a compact summary of the selected steps without loading the full guides. |
-
-In step-by-step mode, each request includes the current guide's complete main Markdown file, your original essay, the latest revision and previous notes. Samples go to the first two voice-related steps only. Voice profiling, writing coach and reader review add notes without replacing the essay. Editing steps expect the full essay followed by a separate line containing `<<<NOTES>>>` and a brief explanation. If a response has the wrong format, correct it or retry the step.
-
-At the end, compare the revision with the original before choosing **Apply revision**. A basic check flags changes to numbers, common quotation marks and citation patterns. It cannot validate meaning or evidence. **Save text** keeps the revised essay. Closing the review discards its progress.
+A basic check flags changes to numbers, quotation marks and citation patterns. Read the revised text before applying it. Quill cannot verify meaning, attribution or evidence.
 
 ### Troubleshooting
 
@@ -173,9 +141,7 @@ At the end, compare the revision with the original before choosing **Apply revis
 
 - **Connection failed** — Check that the server is running and the port matches. Try the local launcher if browser requests are blocked.
 - **401 or 403** — Verify credentials, access and the selected endpoint. **404** can indicate a wrong model or base URL. **429** means you should check rate limits or quota.
-- **Long requests** — Use **Stop** to interrupt a staged review. Completed steps remain available while the review window stays open. A provider may still process or bill an interrupted request.
-
-The proofreading guide alone exceeds 50,000 characters. Allow enough context for the guide, two draft copies, notes and the output. The displayed character count is approximate for token budgeting. Models may ignore some instructions. Quill never runs upstream scripts or fetches related files referenced inside a guide.
+- **Long requests** — Use **Stop** to cancel a pending review. A provider may still process or bill the request. If your model runs out of context, turn off full guides before trying again.
 
 ### The ten guides
 
@@ -194,7 +160,7 @@ The proofreading guide alone exceeds 50,000 characters. Allow enough context for
 
 ## Privacy and responsible use
 
-Quill has no analytics or hosted essay backend. Running the optional detector sends text to Sapling even if your editing model is local. Basic checks and prompt assembly run in the browser. Full review can contact GitHub for two public guides. Automatic mode sends each request to your chosen local or cloud server. Browser extensions and enhanced spellcheck may have their own data policies. The prompt contains your essay and, when applicable, your writing sample. Once you paste it into another service, that service's privacy terms and usage limits apply.
+Quill has no analytics or hosted essay backend. Running the optional detector sends text to Sapling even if your editing model is local. Basic checks and prompt assembly run in the browser. Including full guides can contact GitHub for two public guides. AI review sends the combined prompt to the connected model. Browser extensions and enhanced spellcheck may have their own data policies. The prompt contains your essay and, when applicable, your writing sample. Once you paste it into another service, that service's privacy terms and usage limits apply.
 
 Keep your original drafts, follow your institution's AI policy and disclose assistance when required. Quill cannot guarantee a detector score or watermark status.
 
@@ -221,18 +187,15 @@ python test_detection.py
 python test_auto_review.py
 python test_connections.py
 python test_activity.py
-python test_agents.py
 python test_profiles.py
 python test_launcher.py
 git submodule update --init upstream/style upstream/reader
 python test_review.py
 ```
 
-To build a personal offline copy with all ten main guides, initialize the two submodules above and run `python generate.py --local-guides`. Open `Quill-local.html` locally. This file is ignored by Git. Check upstream permissions before redistributing it. The full-review test uses pinned source files and a simulated model to verify prompt contents, step order, response handling and fallback behavior.
+To build a personal offline copy with all ten main guides, initialize the two submodules above and run `python generate.py --local-guides`. Open `Quill-local.html` locally. This file is ignored by Git. Check upstream permissions before redistributing it. The review test verifies content and checksums using these same pinned sources.
 
-The team tests cover role assignments, ordering, per-provider credentials, invalid plans, retries, cancellation and a twelve-call run with the original guides. The activity tests use intercepted requests and a local streaming server. They require no account, API key or running model.
-
-The generator rebuilds both `index.html` and `SKILL.md`. Only the tests need Playwright. They cover the example, suggested edits, undo, three review levels, prompt contents and text downloads at mobile and desktop widths. Set `CHROMIUM_PATH` to use an existing Chromium executable.
+The generator rebuilds `index.html` and `SKILL.md`. Only tests require Playwright. The tests use simulated providers and a local streaming server to cover single-request editing, guide verification, offline checks, comparison, undo, encrypted profiles and mobile layouts. Set `CHROMIUM_PATH` to use an existing Chromium executable.
 
 ## Credits and license
 

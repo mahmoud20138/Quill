@@ -12,7 +12,7 @@ function setRunning(on){
   for(const id of ['loopConnect','roundLimit','goal','detectorKey','apply','resetBase','after','scan'])$(id).disabled=on
   for(const b of document.querySelectorAll('#editList button,#versions button'))b.disabled=on
   $('stopLoop').hidden=!on
-  if(!on&&session)drawScores()
+  if(!on&&session){drawScores();$('apply').disabled=!$('after').value.trim()||$('after').value===d.value}
   loopBudget()
 }
 function clearLoop(){

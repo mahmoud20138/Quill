@@ -79,7 +79,7 @@ async function callAPI(target,messages,job,title,pause=true){
     catch{throw Error('Connection failed. Check the server and address or try the Quill launcher.')}
     item.http=response.status
     if(!response.ok){
-      const reasons={400:'Check model ID, request format and context length.',401:'Check the API key.',403:'Access denied. Check provider and permissions.',404:'Check API base URL and model ID.',413:'Request too large. Try Quick AI edit.',429:'Check quota or rate limits.',502:'Launcher could not reach the provider.',504:'The provider timed out. Try a shorter draft or faster model.'}
+      const reasons={400:'Check model ID, request format and context length.',401:'Check the API key.',403:'Access denied. Check provider and permissions.',404:'Check API base URL and model ID.',413:'Request too large. Turn off full guides or shorten the draft.',429:'Check quota or rate limits.',502:'Launcher could not reach the provider.',504:'The provider timed out. Try a shorter draft or faster model.'}
       let detail=''
       if(response.headers.get('Content-Type')?.includes('json')){
         try{detail=errorDetail(await response.json(),target.key)}catch{ /* Status is sufficient for malformed errors. */ }

@@ -13,9 +13,12 @@ with sync_playwright() as pw:
         page.set_default_timeout(3000)
         page.click('#example')
         old=page.input_value('#draft')
-        for _ in range(3):
-            page.locator('.card button').first.click()
-        revised=page.input_value('#draft')
+        page.click('#run')
+        revised=page.input_value('#after')
+        assert revised != old and page.input_value('#draft') == old
+        assert page.locator('.editRow').count()==3
+        page.click('#apply')
+        assert page.input_value('#draft')==revised
         page.click('#compare')
         assert page.text_content('#before')==old
         assert page.text_content('#revised')==revised

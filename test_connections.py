@@ -64,8 +64,8 @@ with sync_playwright() as pw:
     p.select_option('#provider','OpenAI')
     assert p.input_value('#token')==''
     p.click('#forget')
-    assert 'No model' in p.inner_text('#connection')
-    print('Loopback bridge, 401, model list, test privacy, quick edit and disconnect passed')
+    assert 'Offline review' in p.inner_text('#connection')
+    print('Loopback bridge, 401, model list, test privacy, one-click edit and disconnect passed')
     p.goto(Path('index.html').resolve().as_uri())
     p.click('#config')
     seen=[]

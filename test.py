@@ -1,45 +1,59 @@
-import os
-from playwright.sync_api import sync_playwright
-from pathlib import Path
+"""Test the single review action, with no internet or configured model."""
 import json
+import os
+from pathlib import Path
+from playwright.sync_api import expect, sync_playwright
+
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'),args=['--no-sandbox'])
- for w in (390,1280):
-  p=b.new_page(viewport={'width':w,'height':880})
-  errors=[]
-  p.on('pageerror',lambda e:errors.append(e))
-  p.goto(Path('index.html').resolve().as_uri())
-  p.set_default_timeout(2500)
-  assert p.is_visible('#check') and not p.is_visible('#run')
-  assert p.is_disabled('#check') and p.is_disabled('#compare')
-  p.click('#example')
-  assert not p.is_visible('#example')
-  assert p.locator('.card').count()==3
-  old=p.input_value('#draft')
-  p.locator('.card button').first.click()
-  assert p.locator('.card').count()==2
-  p.click('#undo')
-  assert p.input_value('#draft')==old
-  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
-  p.click('#aiTab')
-  assert not p.is_visible('#check') and p.is_visible('#run')
-  assert p.input_value('#draft')==old
-  assert p.is_visible('#compare') and p.is_visible('#detectDraft')
-  assert not p.is_visible('#sample')
-  for mode,n in [('Light',2),('Balanced',10),('Deep',10)]:
-   p.select_option('#mode',mode)
-   assert p.locator('input:checked').count()==n
-   if not p.locator('#prepare').is_visible(): p.click('#advanced > summary')
-   p.click('#prepare')
-   v=p.input_value('#prompt')
-   assert mode in v and json.loads(v.split('Input data:\n')[1])['draft']==old
-   p.click('#copy')
-   p.click('#closeBtn')
-  p.click('#offlineTab')
-  assert p.locator('.card').count()==3
-  p.click('#aiTab')
-  assert p.input_value('#mode')=='Deep'
-  with p.expect_download() as down:p.click('#save')
-  assert down.value.path().read_text()==old
-  assert not errors,errors
-  print(w,'OK')
+    browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'),args=['--no-sandbox'])
+    for width in (320, 390, 1280):
+        p = browser.new_page(viewport={'width': width, 'height': 880})
+        p.set_default_timeout(3500)
+        errors, sent = [], []
+        p.on('pageerror', lambda e: errors.append(e))
+        p.on('request', lambda r: sent.append(r.url) if r.url.startswith('http') else None)
+        p.goto(Path('index.html').resolve().as_uri())
+        assert p.locator('button.primary:visible').count() == 1
+        assert p.is_disabled('#run') and p.is_disabled('#compare')
+        assert not p.is_visible('#sample')
+        p.click('#example')
+        original = p.input_value('#draft')
+        assert not p.is_visible('#example') and not p.is_disabled('#run')
+        p.click('#run')
+        assert p.is_visible('#finished')
+        assert p.input_value('#draft') == original
+        edited = p.input_value('#after')
+        assert edited.startswith('To understand') and 'The the' not in edited and 'Because' in edited
+        expect(p.locator('#differenceCount')).to_have_text('3 changes')
+        p.click('#apply')
+        assert p.input_value('#draft') == edited
+        p.click('#undo')
+        assert p.input_value('#draft') == original
+        assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        p.click('#optionsBtn')
+        for mode, n in [('Light',2), ('Balanced',10), ('Deep',10)]:
+            p.select_option('#mode',mode)
+            assert p.locator('#stages input:checked').count() == n
+            p.click('#prepare')
+            expect(p.locator('#copy')).to_be_enabled()
+            prompt = p.input_value('#prompt')
+            assert mode in prompt and json.loads(prompt.split('\n\n')[-1])['draft'] == original
+            p.click('#copy')
+            p.click('#closeBtn')
+        p.click('#doneOptions')
+        assert p.input_value('#mode') == 'Deep'
+        with p.expect_download() as down:
+            p.click('#save')
+        assert down.value.path().read_text() == original
+        p.fill('#draft','Plain text.')
+        p.press('#draft','Control+Enter')
+        expect(p.locator('#differenceCount')).to_have_text('No differences')
+        assert p.is_disabled('#apply')
+        p.click('#exitReview')
+        p.fill('#draft','Word ' * 37)
+        p.click('#run')
+        expect(p.locator('#overview')).to_contain_text('long sentence')
+        assert not sent, sent
+        assert not errors, errors
+        print(width,'one-click offline review, undo, options, prompt and download passed')
+        p.close()

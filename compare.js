@@ -39,6 +39,8 @@ function showComparison(){
   if(!session||$('finished').hidden)return
   const a=session.original,b=$('after').value
   $('diffContent').hidden=a===b
+  $('apply').disabled=!!loopJob||!b.trim()||b===d.value
+  $('copyRevision').disabled=!b.trim()
   $('finished').classList.toggle('same',a===b)
   if(a===b&&session.manual)$('editRevision').open=true
   const {parts,coarse}=changesBetween(a,b)
@@ -100,15 +102,8 @@ $('after').oninput=()=>{
 }
 $('compare').onclick=()=>{
   if(!valid())return
-  session={original:baseline??d.value,draft:d.value,notes:[],list:[],i:0,manual:true}
-  $('imports').replaceChildren()
-  $('inventory').replaceChildren()
-  $('overview').textContent='Edit the new version or paste a second draft below. Comparison runs on this device.'
-  $('work').hidden=false
-  note('')
+  startReview({original:baseline??d.value,draft:d.value,manual:true})
   render()
-  $('review').showModal()
-  $('review').scrollTop=0
 }
 
 $('resetBase').onclick=()=>{
