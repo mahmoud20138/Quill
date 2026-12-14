@@ -228,7 +228,11 @@ dialog::backdrop{background:#042c3191;backdrop-filter:blur(3px)}
 #prepare{margin-top:12px}
 #review:not(:has(#finished:not([hidden]))){width:min(560px,94%)}
 #review #apply{width:auto;min-width:180px}
-#busy{display:flex;align-items:center;gap:12px;padding:20px 0}
+#busy{display:flex;align-items:center;gap:12px;padding:14px 0}
+#waitTime{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+#liveDraft{padding:12px 16px;margin-bottom:10px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:32vh;overflow:auto;border-radius:10px;background:#f1f6ef;font:17px/1.6 Georgia}
+#reviewHelp{display:block;color:#526762;line-height:1.5;margin:0 0 10px}
+#reviewRecovery{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .spinner{flex:none;width:18px;height:18px;border:2px solid #ccdfd6;border-top-color:#08735c;border-radius:50%;animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 #guard,#overview{font-size:14px;color:#526762}
@@ -833,8 +837,14 @@ https://github.com/anthropics/skills @ c82f95bc9d46711013adb11f692bcd915f559ce0<
 <dialog id=review aria-labelledby=reviewTitle>
 <header><h2 id=reviewTitle>Review changes</h2><button id=exitReview>Close</button></header>
 <p id=overview role=status></p><button id=resetBase hidden>Use current draft as original</button>
-<div id=busy hidden><span class=spinner></span><span id=loadingText></span></div>
+<div id=busy hidden><span class=spinner></span><span id=loadingText></span><small id=waitTime></small></div>
+<div id=liveDraft dir=auto hidden></div>
+<small id=reviewHelp hidden></small>
 <p id=notice role=alert></p>
+<div id=reviewRecovery hidden>
+<button id=retryReview class=primary hidden>Try again</button>
+<button id=useOffline>Use offline checks</button>
+</div>
 <div id=finished hidden>
 <div class=stats role=status><span id=differenceCount></span><span id=removedCount></span><span id=addedCount></span><span id=wordShare></span></div>
 <div id=diffContent><div id=diffViews role=group aria-label="Compare versions">
@@ -1067,9 +1077,10 @@ function updateActivity(clockOnly=false){
   $('activityCount').hidden=!last
   for(const id of ['reviewActivity','settingsActivity']){
     const button=$(id)
-    button.hidden=!last
+    button.hidden=!last||(id==='reviewActivity'&&session?.offline&&last.id===session.cancelledCall)
     if(last)button.textContent='LLM activity  ·  '+describe(last)+'   ↗'
   }
+  if(live&&controller?.traceId===live.id&&session?.ai)reviewProgress(live)
   if(!$('activity').open)return
   if(clockOnly===true){
     if(live&&chosen===live)showStats(live)
@@ -1202,7 +1213,9 @@ $('promptSend').onclick=async()=>{
   }catch{ /* The inspector displays the error beside the request. */ }
   finally{sendingTest=false;updateActivity()}
 }
+let streamPreferenceSet=false
 $('streamReplies').onchange=()=>{
+  streamPreferenceSet=true
   if(!pendingSend)return
   live.stream=live.body.stream=$('streamReplies').checked
   updateActivity()
@@ -1264,13 +1277,35 @@ function finishRecord(item,state,phase,error=''){
   listActivity()
 }
 
-// Parse the public content channel of OpenAI-compatible Server-Sent Events.
-// Never apply a partial response after a disconnect or an invalid event.
+// The clock starts after approval. A stalled call must not cancel the user's
+// AbortController, which also controls the rest of an optional review loop.
+const waitLimits={models:12000,test:25000,first:60000,idle:30000,total:300000,scan:30000,grace:650}
+function deadline(parent,ms){
+  const timeout=new AbortController()
+  const signal=AbortSignal.any([parent,timeout.signal])
+  let timer,ends
+  function reset(limit){
+    clearTimeout(timer)
+    ends=performance.now()+limit
+    timer=setTimeout(()=>timeout.abort(),limit)
+  }
+  reset(ms)
+  return {signal,reset,close:()=>clearTimeout(timer),get expired(){return timeout.signal.aborted},get ends(){return ends}}
+}
+function timeoutMessage(item,target){
+  if(!item.body)return 'Model list timed out. Check that the server is running at '+new URL(target.base).host+' or enter a model ID manually.'
+  if(item.first!=null)return 'The reply stalled or reached its time limit. Partial text is in LLM activity.'
+  const where=item.http?'The server connected but returned no complete reply':'No reply from '+new URL(target.base).host
+  return where+' within '+Math.round(item.limit/1000)+' seconds. Check that '+item.model+' is loaded, then use Test model in Model settings.'
+}
 function errorDetail(payload,key){
   const message=typeof payload?.error==='string'?payload.error:payload?.error?.message
   return typeof message==='string'?' Provider message · '+mask(message,key).trim().slice(0,400):''
 }
-async function streamResult(response,item,key,signal){
+// Ignore keep-alives and private reasoning when measuring progress.
+async function streamResult(response,item,key,wait){
+  const signal=wait.signal
+  let graceTimer
   const reader=response.body.getReader(),decoder=new TextDecoder()
   let buffer='',output='',usage,finish=null,done=false,received=0,lastPaint=0
   const paint=()=>{
@@ -1287,7 +1322,12 @@ async function streamResult(response,item,key,signal){
     if(chunk?.error)throw Error('Provider returned a streaming error.'+errorDetail(chunk,key))
     if(chunk?.usage)item.usage=usage=visibleUsage(chunk.usage)
     const choice=chunk?.choices?.find?.(c=>(c.index??0)===0)
-    if(choice?.finish_reason)finish=choice.finish_reason
+    if(typeof choice?.finish_reason==='string'&&choice.finish_reason&&!finish){
+      finish=choice.finish_reason
+      // Some compatible servers send a finish reason and keep the socket
+      // open. Allow a short interval for usage before releasing the reader.
+      graceTimer=setTimeout(()=>reader.cancel().catch(()=>{}),waitLimits.grace)
+    }
     const text=choice?.delta?.content
     if(typeof text!=='string'||!text)return
     if(!output){
@@ -1296,6 +1336,10 @@ async function streamResult(response,item,key,signal){
       listActivity()
     }
     output+=text
+    const remaining=item.started+waitLimits.total-performance.now()
+    if(remaining<=0)throw Error('The reply reached its time limit. Partial text is in LLM activity.')
+    wait.reset(Math.min(waitLimits.idle,remaining))
+    item.expires=wait.ends
     if(!item.output||performance.now()-lastPaint>100)paint()
   }
   try{
@@ -1313,12 +1357,13 @@ async function streamResult(response,item,key,signal){
     if(!done&&!finish)throw Error('Stream interrupted. Partial output was not applied.')
     return {choices:[{message:{role:'assistant',content:output},finish_reason:finish}],usage}
   }finally{
+    clearTimeout(graceTimer)
     paint()
     reader.cancel().catch(()=>{})
   }
 }
 async function callAPI(target,messages,job,title,pause=true){
-  const signal=job.signal
+  let signal=job.signal,wait
   const path=messages?'/chat/completions':'/models'
   const body=messages?{model:target.model,stream:$('streamReplies').checked,messages}:null
   const item=startRecord(target,body,job,title)
@@ -1327,6 +1372,10 @@ async function callAPI(target,messages,job,title,pause=true){
     if(messages&&(pause==='always'||(pause&&$('pauseReview').checked)))await approveRequest(item,signal)
     signal.throwIfAborted()
     item.started=performance.now()
+    item.limit=!body?waitLimits.models:job===probing?waitLimits.test:waitLimits.first
+    wait=deadline(signal,item.limit)
+    signal=wait.signal
+    item.expires=wait.ends
     item.phase='Waiting'
     if(chosen===item&&$('activity').open)chooseItem(item,'reply')
     else listActivity()
@@ -1344,6 +1393,10 @@ async function callAPI(target,messages,job,title,pause=true){
     try{response=await fetch((bridge?'/api':target.base)+path,options)}
     catch{throw Error('Connection failed. Check the server and address or try the Quill launcher.')}
     item.http=response.status
+    if(response.ok&&body){
+      item.phase=response.headers.get('Content-Type')?.toLowerCase().includes('text/event-stream')?'Connected':'Reading reply'
+      listActivity()
+    }
     if(!response.ok){
       const reasons={400:'Check model ID, request format and context length.',401:'Check the API key.',403:'Access denied. Check provider and permissions.',404:'Check API base URL and model ID.',413:'Request too large. Turn off full guides or shorten the draft.',429:'Check quota or rate limits.',502:'Launcher could not reach the provider.',504:'The provider timed out. Try a shorter draft or faster model.'}
       let detail=''
@@ -1354,7 +1407,7 @@ async function callAPI(target,messages,job,title,pause=true){
     }
     let result
     if(body&&response.headers.get('Content-Type')?.toLowerCase().includes('text/event-stream')){
-      result=await streamResult(response,item,target.key,signal)
+      result=await streamResult(response,item,target.key,wait)
     }else{
       try{result=await response.json()}catch{throw Error('Expected JSON. Check the API base URL.')}
     }
@@ -1377,12 +1430,17 @@ async function callAPI(target,messages,job,title,pause=true){
     finishRecord(item,'done','Complete')
     return result
   }catch(e){
-    const stopped=signal.aborted
+    if(wait?.expired&&!job.signal.aborted){
+      const reason=timeoutMessage(item,target)
+      finishRecord(item,'error','Timed out',reason)
+      throw Error(reason)
+    }
+    const stopped=job.signal.aborted
     const reason=stopped?(item.started==null?'Cancelled before sending.':'Stopped. The provider may still bill this request.'):
       (e instanceof TypeError?'Response interrupted. Check the connection.':mask(e.message,target.key))
     finishRecord(item,stopped?'cancelled':'error',stopped?'Cancelled':'Failed',reason)
     throw Error(reason)
-  }
+  }finally{wait?.close()}
 }
 
 // Active credentials stay in memory. Endpoint changes invalidate credentials and model lists.
@@ -1457,6 +1515,7 @@ function readSettings(needModel=true){
 $('useConfig').onclick=()=>{
   try{
     connection=readSettings()
+    if(!streamPreferenceSet)$('streamReplies').checked=connection.base===providers.Custom
     updateConnection()
     $('settings').close()
     if(session)note('Model selected. Review the destination before running.')
@@ -1467,7 +1526,6 @@ async function probe(chat){
   if(probing)return
   const c=new AbortController()
   probing=c
-  const timer=setTimeout(()=>c.abort(),180000)
   const controls=$('settings').querySelectorAll('input,select,button:not(#cancelConfig):not(#settingsActivity)')
   try{
     const target=readSettings(chat)
@@ -1484,8 +1542,8 @@ async function probe(chat){
       if(ids.length===1)$('model').value=ids[0]
       configMessage(ids.length+' models listed. Choose a chat model in Model ID.')
     }
-  }catch(e){configMessage(c.signal.aborted?'Test cancelled or timed out.':e.message)}
-  finally{clearTimeout(timer);controls.forEach(x=>x.disabled=false);probing=null}
+  }catch(e){configMessage(c.signal.aborted?'Test cancelled.':e.message)}
+  finally{controls.forEach(x=>x.disabled=false);probing=null}
 }
 $('discover').onclick=()=>probe(false)
 $('ping').onclick=()=>probe(true)
@@ -1637,12 +1695,11 @@ function offlineEdit(text){
   return {draft,tip:long?'Consider splitting '+long+(long===1?' long sentence.':' long sentences.'):''}
 }
 
-async function buildRequest(original,signal){
+async function buildRequest(original,signal,full=$('fullGuides').checked){
   const picks=selected()
   if(!picks.length)throw Error('Choose at least one editing check in Options.')
   const sample=picks.some(([key])=>['voice','style'].includes(key))?$('sample').value:''
   const level=$('mode').value
-  const full=$('fullGuides').checked
   const refs=full?await Promise.all(picks.map(step=>resolveGuide(step,signal))):[]
   signal.throwIfAborted()
   const checks=picks.map(([,title,task])=>title+' — '+task).join('\n')
@@ -1692,7 +1749,36 @@ $('copyRevision').onclick=async()=>{
   setTimeout(()=>button.textContent='Copy revision',1700)
 }
 
+function reviewProgress(item){
+  if(item.started==null||item.state!=='active')return
+  const now=performance.now(),elapsedMs=now-item.started
+  const left=Math.max(0,Math.ceil((item.expires-now)/1000))
+  const preview=$('liveDraft'),help=$('reviewHelp')
+  $('waitTime').textContent=seconds(elapsedMs)
+  if(item.output){
+    $('loadingText').textContent='Receiving revision · '+item.output.length.toLocaleString()+' characters'
+    const tail=item.output.length>2000?'…'+item.output.slice(-2000):item.output
+    if(preview.textContent!==tail){
+      preview.hidden=false
+      preview.textContent=tail
+      preview.scrollTop=preview.scrollHeight
+    }
+    help.hidden=left>10
+    if(!help.hidden)help.textContent='Waiting for more text. Stopping in '+left+' s if the reply stays idle.'
+  }else{
+    $('loadingText').textContent=item.http?'Connected · waiting for text':'Waiting for the server'
+    help.hidden=false
+    help.textContent=(elapsedMs>=8000?'Check that your model is loaded. ':'')+
+      'Waiting up to '+left+' s for '+(item.stream?'the first text.':'the complete reply.')
+  }
+  $('reviewRecovery').hidden=elapsedMs<8000||(!!item.output&&left>10)
+}
+function resetProgress(){
+  $('reviewRecovery').hidden=$('retryReview').hidden=$('reviewHelp').hidden=$('liveDraft').hidden=true
+  $('liveDraft').textContent=$('waitTime').textContent=''
+}
 function startReview(s){
+  resetProgress()
   session=s
   $('reviewTitle').textContent=s.manual?'Compare drafts':s.ai?'Reviewing your draft…':'Offline review'
   $('exitReview').textContent=s.ai?'Stop':'Close'
@@ -1703,10 +1789,11 @@ function startReview(s){
   $('copyRevision').textContent='Copy revision'
   $('reviewActivity').hidden=true
   note('')
-  $('review').showModal()
+  if(!$('review').open)$('review').showModal()
   $('review').scrollTop=0
 }
 function render(){
+  resetProgress()
   const s=session
   $('busy').hidden=true
   $('finished').hidden=false
@@ -1733,13 +1820,16 @@ $('run').onclick=async()=>{
     render()
     return
   }
+  runReview(original,target,$('fullGuides').checked)
+}
+async function runReview(original,target,full){
   const job=new AbortController(),s={original,ai:true}
   controller=job
   total()
   startReview(s)
   try{
-    $('loadingText').textContent='Preparing your review…'
-    const {messages,info}=await buildRequest(original,job.signal)
+    $('loadingText').textContent=full?'Loading and checking guides…':'Preparing your review…'
+    const {messages,info}=await buildRequest(original,job.signal,full)
     job.signal.throwIfAborted()
     $('loadingText').textContent='Waiting for '+target.model+'…'
     const data=await callAPI(target,messages,job,'Review draft')
@@ -1751,11 +1841,35 @@ $('run').onclick=async()=>{
     if(session!==s)return
     $('busy').hidden=true
     $('exitReview').textContent='Close'
-    $('reviewTitle').textContent=job.signal.aborted?'Review stopped':'Review failed'
+    resetProgress()
+    const item=journal.find(x=>x.id===job.traceId)
+    $('reviewTitle').textContent=job.signal.aborted?'Review stopped':item?.phase==='Timed out'?'Review timed out':'Review failed'
     note(e.message+' Your draft is unchanged.')
+    $('reviewRecovery').hidden=$('retryReview').hidden=false
+    s.retryPlain=!!item?.stream&&!full&&!job.signal.aborted&&
+      (item.phase==='Timed out'||item.http===400||item.http===200)
+    $('retryReview').textContent=full?'Retry with short prompt':s.retryPlain?'Retry without streaming':'Try again'
   }finally{
     if(controller===job){controller=null;total()}
   }
+}
+$('retryReview').onclick=()=>{
+  if(!session?.ai||controller||!connection||live)return
+  if(session.retryPlain){
+    $('streamReplies').checked=false
+    streamPreferenceSet=true
+  }
+  runReview(session.original,connection,false)
+}
+$('useOffline').onclick=()=>{
+  if(!session?.ai)return
+  const original=session.original,cancelledCall=controller?.traceId
+  controller?.abort()
+  controller=null
+  total()
+  startReview({original,offline:true,cancelledCall,...offlineEdit(original)})
+  render()
+  $('reviewTitle').textContent='Offline review'
 }
 $('exitReview').onclick=()=>$('review').close()
 $('review').onclose=()=>{
@@ -1763,6 +1877,7 @@ $('review').onclose=()=>{
   controller=null
   session=null
   clearTimeout(pendingDiff)
+  resetProgress()
   total()
 }
 $('apply').onclick=()=>{
@@ -2022,6 +2137,17 @@ $('detectDraft').onclick=()=>{
   $('detector').scrollIntoView({block:'nearest'})
 }
 async function detectText(text,key,signal){
+  const wait=deadline(signal,waitLimits.scan)
+  try{
+    const data=await requestScan(text,key,wait.signal)
+    wait.signal.throwIfAborted()
+    return data
+  }catch(error){
+    if(wait.expired)throw Error('Sapling timed out. Check your connection before retrying the scan.')
+    throw error
+  }finally{wait.close()}
+}
+async function requestScan(text,key,signal){
   const headers={'Content-Type':'application/json',Authorization:'Bearer '+key}
   if(bridge)headers['X-Quill-Bridge']=bridge
   const endpoint=bridge?'/api/detect':'https://api.sapling.ai/api/v1/aidetect'

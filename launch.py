@@ -124,7 +124,9 @@ class Handler(BaseHTTPRequestHandler):
             if chat and self.headers.get('Accept')=='text/event-stream':
                 headers['Accept']='text/event-stream'
             req=Request(endpoint,data=body,headers=headers,method=self.command)
-            with build_opener(ProxyHandler({}),NoRedirect()).open(req,timeout=600) as response:
+            # Bound upstream socket waits even after the browser has gone away.
+            timeout=35 if detector else 70 if chat else 15
+            with build_opener(ProxyHandler({}),NoRedirect()).open(req,timeout=timeout) as response:
                 if chat and response.headers.get_content_type()=='text/event-stream':
                     return self.relay_stream(response)
                 payload=response.read(LIMIT+1)

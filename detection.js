@@ -95,6 +95,17 @@ $('detectDraft').onclick=()=>{
   $('detector').scrollIntoView({block:'nearest'})
 }
 async function detectText(text,key,signal){
+  const wait=deadline(signal,waitLimits.scan)
+  try{
+    const data=await requestScan(text,key,wait.signal)
+    wait.signal.throwIfAborted()
+    return data
+  }catch(error){
+    if(wait.expired)throw Error('Sapling timed out. Check your connection before retrying the scan.')
+    throw error
+  }finally{wait.close()}
+}
+async function requestScan(text,key,signal){
   const headers={'Content-Type':'application/json',Authorization:'Bearer '+key}
   if(bridge)headers['X-Quill-Bridge']=bridge
   const endpoint=bridge?'/api/detect':'https://api.sapling.ai/api/v1/aidetect'

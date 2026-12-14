@@ -55,9 +55,10 @@ function updateActivity(clockOnly=false){
   $('activityCount').hidden=!last
   for(const id of ['reviewActivity','settingsActivity']){
     const button=$(id)
-    button.hidden=!last
+    button.hidden=!last||(id==='reviewActivity'&&session?.offline&&last.id===session.cancelledCall)
     if(last)button.textContent='LLM activity  ·  '+describe(last)+'   ↗'
   }
+  if(live&&controller?.traceId===live.id&&session?.ai)reviewProgress(live)
   if(!$('activity').open)return
   if(clockOnly===true){
     if(live&&chosen===live)showStats(live)
@@ -190,7 +191,9 @@ $('promptSend').onclick=async()=>{
   }catch{ /* The inspector displays the error beside the request. */ }
   finally{sendingTest=false;updateActivity()}
 }
+let streamPreferenceSet=false
 $('streamReplies').onchange=()=>{
+  streamPreferenceSet=true
   if(!pendingSend)return
   live.stream=live.body.stream=$('streamReplies').checked
   updateActivity()

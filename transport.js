@@ -1,10 +1,32 @@
-// Parse the public content channel of OpenAI-compatible Server-Sent Events.
-// Never apply a partial response after a disconnect or an invalid event.
+// The clock starts after approval. A stalled call must not cancel the user's
+// AbortController, which also controls the rest of an optional review loop.
+const waitLimits={models:12000,test:25000,first:60000,idle:30000,total:300000,scan:30000,grace:650}
+function deadline(parent,ms){
+  const timeout=new AbortController()
+  const signal=AbortSignal.any([parent,timeout.signal])
+  let timer,ends
+  function reset(limit){
+    clearTimeout(timer)
+    ends=performance.now()+limit
+    timer=setTimeout(()=>timeout.abort(),limit)
+  }
+  reset(ms)
+  return {signal,reset,close:()=>clearTimeout(timer),get expired(){return timeout.signal.aborted},get ends(){return ends}}
+}
+function timeoutMessage(item,target){
+  if(!item.body)return 'Model list timed out. Check that the server is running at '+new URL(target.base).host+' or enter a model ID manually.'
+  if(item.first!=null)return 'The reply stalled or reached its time limit. Partial text is in LLM activity.'
+  const where=item.http?'The server connected but returned no complete reply':'No reply from '+new URL(target.base).host
+  return where+' within '+Math.round(item.limit/1000)+' seconds. Check that '+item.model+' is loaded, then use Test model in Model settings.'
+}
 function errorDetail(payload,key){
   const message=typeof payload?.error==='string'?payload.error:payload?.error?.message
   return typeof message==='string'?' Provider message · '+mask(message,key).trim().slice(0,400):''
 }
-async function streamResult(response,item,key,signal){
+// Ignore keep-alives and private reasoning when measuring progress.
+async function streamResult(response,item,key,wait){
+  const signal=wait.signal
+  let graceTimer
   const reader=response.body.getReader(),decoder=new TextDecoder()
   let buffer='',output='',usage,finish=null,done=false,received=0,lastPaint=0
   const paint=()=>{
@@ -21,7 +43,12 @@ async function streamResult(response,item,key,signal){
     if(chunk?.error)throw Error('Provider returned a streaming error.'+errorDetail(chunk,key))
     if(chunk?.usage)item.usage=usage=visibleUsage(chunk.usage)
     const choice=chunk?.choices?.find?.(c=>(c.index??0)===0)
-    if(choice?.finish_reason)finish=choice.finish_reason
+    if(typeof choice?.finish_reason==='string'&&choice.finish_reason&&!finish){
+      finish=choice.finish_reason
+      // Some compatible servers send a finish reason and keep the socket
+      // open. Allow a short interval for usage before releasing the reader.
+      graceTimer=setTimeout(()=>reader.cancel().catch(()=>{}),waitLimits.grace)
+    }
     const text=choice?.delta?.content
     if(typeof text!=='string'||!text)return
     if(!output){
@@ -30,6 +57,10 @@ async function streamResult(response,item,key,signal){
       listActivity()
     }
     output+=text
+    const remaining=item.started+waitLimits.total-performance.now()
+    if(remaining<=0)throw Error('The reply reached its time limit. Partial text is in LLM activity.')
+    wait.reset(Math.min(waitLimits.idle,remaining))
+    item.expires=wait.ends
     if(!item.output||performance.now()-lastPaint>100)paint()
   }
   try{
@@ -47,12 +78,13 @@ async function streamResult(response,item,key,signal){
     if(!done&&!finish)throw Error('Stream interrupted. Partial output was not applied.')
     return {choices:[{message:{role:'assistant',content:output},finish_reason:finish}],usage}
   }finally{
+    clearTimeout(graceTimer)
     paint()
     reader.cancel().catch(()=>{})
   }
 }
 async function callAPI(target,messages,job,title,pause=true){
-  const signal=job.signal
+  let signal=job.signal,wait
   const path=messages?'/chat/completions':'/models'
   const body=messages?{model:target.model,stream:$('streamReplies').checked,messages}:null
   const item=startRecord(target,body,job,title)
@@ -61,6 +93,10 @@ async function callAPI(target,messages,job,title,pause=true){
     if(messages&&(pause==='always'||(pause&&$('pauseReview').checked)))await approveRequest(item,signal)
     signal.throwIfAborted()
     item.started=performance.now()
+    item.limit=!body?waitLimits.models:job===probing?waitLimits.test:waitLimits.first
+    wait=deadline(signal,item.limit)
+    signal=wait.signal
+    item.expires=wait.ends
     item.phase='Waiting'
     if(chosen===item&&$('activity').open)chooseItem(item,'reply')
     else listActivity()
@@ -78,6 +114,10 @@ async function callAPI(target,messages,job,title,pause=true){
     try{response=await fetch((bridge?'/api':target.base)+path,options)}
     catch{throw Error('Connection failed. Check the server and address or try the Quill launcher.')}
     item.http=response.status
+    if(response.ok&&body){
+      item.phase=response.headers.get('Content-Type')?.toLowerCase().includes('text/event-stream')?'Connected':'Reading reply'
+      listActivity()
+    }
     if(!response.ok){
       const reasons={400:'Check model ID, request format and context length.',401:'Check the API key.',403:'Access denied. Check provider and permissions.',404:'Check API base URL and model ID.',413:'Request too large. Turn off full guides or shorten the draft.',429:'Check quota or rate limits.',502:'Launcher could not reach the provider.',504:'The provider timed out. Try a shorter draft or faster model.'}
       let detail=''
@@ -88,7 +128,7 @@ async function callAPI(target,messages,job,title,pause=true){
     }
     let result
     if(body&&response.headers.get('Content-Type')?.toLowerCase().includes('text/event-stream')){
-      result=await streamResult(response,item,target.key,signal)
+      result=await streamResult(response,item,target.key,wait)
     }else{
       try{result=await response.json()}catch{throw Error('Expected JSON. Check the API base URL.')}
     }
@@ -111,10 +151,15 @@ async function callAPI(target,messages,job,title,pause=true){
     finishRecord(item,'done','Complete')
     return result
   }catch(e){
-    const stopped=signal.aborted
+    if(wait?.expired&&!job.signal.aborted){
+      const reason=timeoutMessage(item,target)
+      finishRecord(item,'error','Timed out',reason)
+      throw Error(reason)
+    }
+    const stopped=job.signal.aborted
     const reason=stopped?(item.started==null?'Cancelled before sending.':'Stopped. The provider may still bill this request.'):
       (e instanceof TypeError?'Response interrupted. Check the connection.':mask(e.message,target.key))
     finishRecord(item,stopped?'cancelled':'error',stopped?'Cancelled':'Failed',reason)
     throw Error(reason)
-  }
+  }finally{wait?.close()}
 }

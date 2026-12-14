@@ -70,6 +70,7 @@ function readSettings(needModel=true){
 $('useConfig').onclick=()=>{
   try{
     connection=readSettings()
+    if(!streamPreferenceSet)$('streamReplies').checked=connection.base===providers.Custom
     updateConnection()
     $('settings').close()
     if(session)note('Model selected. Review the destination before running.')
@@ -80,7 +81,6 @@ async function probe(chat){
   if(probing)return
   const c=new AbortController()
   probing=c
-  const timer=setTimeout(()=>c.abort(),180000)
   const controls=$('settings').querySelectorAll('input,select,button:not(#cancelConfig):not(#settingsActivity)')
   try{
     const target=readSettings(chat)
@@ -97,8 +97,8 @@ async function probe(chat){
       if(ids.length===1)$('model').value=ids[0]
       configMessage(ids.length+' models listed. Choose a chat model in Model ID.')
     }
-  }catch(e){configMessage(c.signal.aborted?'Test cancelled or timed out.':e.message)}
-  finally{clearTimeout(timer);controls.forEach(x=>x.disabled=false);probing=null}
+  }catch(e){configMessage(c.signal.aborted?'Test cancelled.':e.message)}
+  finally{controls.forEach(x=>x.disabled=false);probing=null}
 }
 $('discover').onclick=()=>probe(false)
 $('ping').onclick=()=>probe(true)

@@ -145,12 +145,11 @@ function offlineEdit(text){
   return {draft,tip:long?'Consider splitting '+long+(long===1?' long sentence.':' long sentences.'):''}
 }
 
-async function buildRequest(original,signal){
+async function buildRequest(original,signal,full=$('fullGuides').checked){
   const picks=selected()
   if(!picks.length)throw Error('Choose at least one editing check in Options.')
   const sample=picks.some(([key])=>['voice','style'].includes(key))?$('sample').value:''
   const level=$('mode').value
-  const full=$('fullGuides').checked
   const refs=full?await Promise.all(picks.map(step=>resolveGuide(step,signal))):[]
   signal.throwIfAborted()
   const checks=picks.map(([,title,task])=>title+' — '+task).join('\n')
@@ -200,7 +199,36 @@ $('copyRevision').onclick=async()=>{
   setTimeout(()=>button.textContent='Copy revision',1700)
 }
 
+function reviewProgress(item){
+  if(item.started==null||item.state!=='active')return
+  const now=performance.now(),elapsedMs=now-item.started
+  const left=Math.max(0,Math.ceil((item.expires-now)/1000))
+  const preview=$('liveDraft'),help=$('reviewHelp')
+  $('waitTime').textContent=seconds(elapsedMs)
+  if(item.output){
+    $('loadingText').textContent='Receiving revision · '+item.output.length.toLocaleString()+' characters'
+    const tail=item.output.length>2000?'…'+item.output.slice(-2000):item.output
+    if(preview.textContent!==tail){
+      preview.hidden=false
+      preview.textContent=tail
+      preview.scrollTop=preview.scrollHeight
+    }
+    help.hidden=left>10
+    if(!help.hidden)help.textContent='Waiting for more text. Stopping in '+left+' s if the reply stays idle.'
+  }else{
+    $('loadingText').textContent=item.http?'Connected · waiting for text':'Waiting for the server'
+    help.hidden=false
+    help.textContent=(elapsedMs>=8000?'Check that your model is loaded. ':'')+
+      'Waiting up to '+left+' s for '+(item.stream?'the first text.':'the complete reply.')
+  }
+  $('reviewRecovery').hidden=elapsedMs<8000||(!!item.output&&left>10)
+}
+function resetProgress(){
+  $('reviewRecovery').hidden=$('retryReview').hidden=$('reviewHelp').hidden=$('liveDraft').hidden=true
+  $('liveDraft').textContent=$('waitTime').textContent=''
+}
 function startReview(s){
+  resetProgress()
   session=s
   $('reviewTitle').textContent=s.manual?'Compare drafts':s.ai?'Reviewing your draft…':'Offline review'
   $('exitReview').textContent=s.ai?'Stop':'Close'
@@ -211,10 +239,11 @@ function startReview(s){
   $('copyRevision').textContent='Copy revision'
   $('reviewActivity').hidden=true
   note('')
-  $('review').showModal()
+  if(!$('review').open)$('review').showModal()
   $('review').scrollTop=0
 }
 function render(){
+  resetProgress()
   const s=session
   $('busy').hidden=true
   $('finished').hidden=false
@@ -241,13 +270,16 @@ $('run').onclick=async()=>{
     render()
     return
   }
+  runReview(original,target,$('fullGuides').checked)
+}
+async function runReview(original,target,full){
   const job=new AbortController(),s={original,ai:true}
   controller=job
   total()
   startReview(s)
   try{
-    $('loadingText').textContent='Preparing your review…'
-    const {messages,info}=await buildRequest(original,job.signal)
+    $('loadingText').textContent=full?'Loading and checking guides…':'Preparing your review…'
+    const {messages,info}=await buildRequest(original,job.signal,full)
     job.signal.throwIfAborted()
     $('loadingText').textContent='Waiting for '+target.model+'…'
     const data=await callAPI(target,messages,job,'Review draft')
@@ -259,11 +291,35 @@ $('run').onclick=async()=>{
     if(session!==s)return
     $('busy').hidden=true
     $('exitReview').textContent='Close'
-    $('reviewTitle').textContent=job.signal.aborted?'Review stopped':'Review failed'
+    resetProgress()
+    const item=journal.find(x=>x.id===job.traceId)
+    $('reviewTitle').textContent=job.signal.aborted?'Review stopped':item?.phase==='Timed out'?'Review timed out':'Review failed'
     note(e.message+' Your draft is unchanged.')
+    $('reviewRecovery').hidden=$('retryReview').hidden=false
+    s.retryPlain=!!item?.stream&&!full&&!job.signal.aborted&&
+      (item.phase==='Timed out'||item.http===400||item.http===200)
+    $('retryReview').textContent=full?'Retry with short prompt':s.retryPlain?'Retry without streaming':'Try again'
   }finally{
     if(controller===job){controller=null;total()}
   }
+}
+$('retryReview').onclick=()=>{
+  if(!session?.ai||controller||!connection||live)return
+  if(session.retryPlain){
+    $('streamReplies').checked=false
+    streamPreferenceSet=true
+  }
+  runReview(session.original,connection,false)
+}
+$('useOffline').onclick=()=>{
+  if(!session?.ai)return
+  const original=session.original,cancelledCall=controller?.traceId
+  controller?.abort()
+  controller=null
+  total()
+  startReview({original,offline:true,cancelledCall,...offlineEdit(original)})
+  render()
+  $('reviewTitle').textContent='Offline review'
 }
 $('exitReview').onclick=()=>$('review').close()
 $('review').onclose=()=>{
@@ -271,6 +327,7 @@ $('review').onclose=()=>{
   controller=null
   session=null
   clearTimeout(pendingDiff)
+  resetProgress()
   total()
 }
 $('apply').onclick=()=>{

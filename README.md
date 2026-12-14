@@ -85,7 +85,7 @@ You can also open **index.html** directly without Python. Some servers block req
 | [OpenAI](https://platform.openai.com/) | `https://api.openai.com/v1` | Use an API key and a Chat Completions model |
 | [Gemini](https://ai.google.dev/gemini-api/docs/openai) | `https://generativelanguage.googleapis.com/v1beta/openai` | Use the OpenAI-compatible interface |
 
-Quill appends `/models` and `/chat/completions`. Chat completions use a single JSON reply by default. You can also enable streaming for compatible text models. The launcher allows the listed services plus custom loopback ports with an empty path or `/v1`. Custom remote HTTPS services require direct browser mode and permission from the provider for browser requests.
+Quill appends `/models` and `/chat/completions`. The default local endpoint requests streaming so you can see the revision as it arrives. Quill also accepts a single JSON reply. Change **Stream replies** in **LLM activity** to override this for the current tab. The launcher allows the listed services plus custom loopback ports with an empty path or `/v1`. Custom remote HTTPS services require direct browser mode and permission from the provider for browser requests.
 
 **Local key.** Enter your key in the API key field or unlock an encrypted profile. If you use the launcher, you can also set the `QUILL_LOCAL_API_KEY` environment variable on your computer before starting Quill. Leave the field empty to use that key for model discovery and chat at exactly `http://localhost:20128/v1`. A key you type takes priority. The launcher never uses the default key for Sapling or other addresses. Opening the HTML file directly uses only the key you enter or unlock.
 
@@ -115,7 +115,7 @@ Open **LLM activity** at the top of Quill or click the activity line during a re
 | --- | --- |
 | Try a model without sharing your essay | Connect your model. Open **LLM activity → Send a custom prompt**, type a message and click **Send prompt**. Only that message goes into the chat. The editor stays unchanged. |
 | Inspect a request before sending | Select **Options → Preview the request before sending**. Click **Preview & send**, read the messages, then choose **Send request** or **Cancel request**. |
-| Watch the text arrive | Enable **Stream replies** in **LLM activity** before sending. Quill displays partial text and the time to the first text chunk. If the provider rejects streaming, turn it off and try again. |
+| Watch the text arrive | With **Stream replies** enabled, the review window shows the latest text as it arrives. The activity panel has the full response and the time to first text. |
 
 ![An example prompt and reply in the LLM activity panel using a simulated local model](assets/activity.webp)
 
@@ -142,7 +142,9 @@ A basic check flags changes to numbers, quotation marks and citation patterns. R
 
 - **Connection failed** — Check that the server is running and the port matches. Try the local launcher if browser requests are blocked.
 - **401 or 403** — Verify credentials, access and the selected endpoint. **404** can indicate a wrong model or base URL. **429** means you should check rate limits or quota.
-- **Long requests** — Use **Stop** to cancel a pending review. A provider may still process or bill the request. If your model runs out of context, turn off full guides before trying again.
+- **Waiting for a local model** — Check that your local API is running and the selected model is loaded. Try **Model settings → Test model**. During review, **Use offline checks** appears after eight seconds without text. It stops waiting and checks the original draft with local English rules.
+- **Timeouts** — Reviews wait up to 60 seconds for the first text or a complete JSON reply. Streams allow 30 seconds between text chunks and five minutes overall. A partial reply stays in **LLM activity** and is never applied. Model discovery waits 12 seconds, a connection test waits 25 seconds for its first reply, and a detector request waits 30 seconds.
+- **Retrying** — If streaming fails, **Retry without streaming** switches this tab to single JSON replies and sends a fresh request. If full guides were enabled, **Retry with short prompt** omits the long references for one attempt. Quill never resends a request automatically. A provider may still process or bill a cancelled request.
 
 ### The ten guides
 
@@ -188,6 +190,7 @@ python test_detection.py
 python test_auto_review.py
 python test_connections.py
 python test_activity.py
+python test_waits.py
 python test_profiles.py
 python test_launcher.py
 git submodule update --init upstream/style upstream/reader
