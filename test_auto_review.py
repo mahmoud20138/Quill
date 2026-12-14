@@ -24,7 +24,7 @@ with sync_playwright() as pw:
         def score(route):
             calls.append('score')
             fraction=scores.pop(0)
-            route.fulfill(json={'ai_fraction':fraction,'low_confidence':fraction==0.99},headers={'Access-Control-Allow-Origin':'*'})
+            route.fulfill(json={'ai_fraction':fraction,'score':0.12345,'verdict':'ai','low_confidence':fraction==0.99},headers={'Access-Control-Allow-Origin':'*'})
         p.route('**/chat/completions',edit)
         p.route('**/aidetect',score)
         def run():
@@ -43,6 +43,9 @@ with sync_playwright() as pw:
         expect(p.locator('#loopStatus')).to_contain_text('Target reached')
         assert calls==['score','edit','score','edit','score']
         assert p.input_value('#after')==drafts[1] and p.input_value('#draft')==old
+        assert '85% unflagged' in p.inner_text('#versions')
+        assert '12.3%' not in p.text_content('#detector')
+        assert 'document ai score' not in p.text_content('#detector').lower()
         p.locator('#versions button').first.click()
         assert p.input_value('#after')==old
         p.click('#exitReview')

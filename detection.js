@@ -18,11 +18,6 @@ function detectorPercent(value){
   return Math.round(value*1000)/10+'%'
 }
 function diagnosticCard(card,result){
-  const summary=document.createElement('div')
-  summary.className='docScore'
-  summary.textContent='Document AI score · '+(result.score===null?'unavailable':detectorPercent(result.score))
-  if(result.verdict)summary.textContent+=' · '+result.verdict
-  card.append(summary)
   if(result.low){
     const warning=document.createElement('small')
     warning.textContent='Low confidence'+(result.reasons.length?' · '+result.reasons.join(', '):'')+'. Review manually.'
@@ -31,7 +26,6 @@ function diagnosticCard(card,result){
   const details=document.createElement('details'),title=document.createElement('summary'),values=document.createElement('div')
   title.textContent='Detector details'
   values.textContent=['Sapling model: '+(result.version||'unspecified'),
-    'Document score: '+(result.score??'unavailable'),
     'Flagged fraction: '+(result.fraction??'unavailable'),
     'Checked at '+result.time+' · reused until the draft changes'].join(' · ')
   details.append(title,values)
@@ -116,16 +110,14 @@ async function detectText(text,key,signal){
   const data=await response.json().catch(()=>null)
   const valid=x=>Number.isFinite(x)&&x>=0&&x<=1
   const insufficient=data?.verdict==='insufficient_text'
-  const score=valid(data?.score)&&!insufficient?data.score:null
   const fraction=valid(data?.ai_fraction)&&!insufficient?data.ai_fraction:null
-  if(!insufficient&&data?.ai_fraction!==null&&fraction===null&&score===null)
-    throw Error('Sapling returned no valid scores. No estimate shown.')
+  if(!insufficient&&data?.ai_fraction!==null&&fraction===null)
+    throw Error('Sapling did not return a valid flagged fraction. No estimate shown.')
   const reasons=new Set()
   const codes=Array.isArray(data?.low_confidence_reasons)?data.low_confidence_reasons:[]
   if(codes.includes('short_text')||Array.from(text.trim()).length<500)reasons.add('short passage')
   if(codes.includes('list_format'))reasons.add('list format')
-  const verdict=['ai','human','mixed'].includes(data?.verdict)?data.verdict.toUpperCase():''
-  return {fraction,score,verdict,low:data?.low_confidence===true||codes.length>0||reasons.size>0,
+  return {fraction,low:data?.low_confidence===true||codes.length>0||reasons.size>0,
     reasons:[...reasons],version:typeof data?.version==='string'?data.version.slice(0,64):'',
     time:new Date().toLocaleTimeString()}
 }

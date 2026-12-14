@@ -38,7 +38,9 @@ with sync_playwright() as pw:
     p.goto(f'http://127.0.0.1:{server.server_port}/')
     p.fill('#draft','Private essay text')
     p.click('#config')
-    p.select_option('#provider','Custom')
+    assert p.input_value('#provider')=='Custom'
+    assert p.input_value('#base')=='http://localhost:20128/v1'
+    assert p.is_editable('#base') and not p.input_value('#token')
     p.fill('#base',f'http://127.0.0.1:{mock.server_port}/v1/chat/completions')
     p.fill('#token','bad')
     p.click('#discover')
@@ -68,6 +70,12 @@ with sync_playwright() as pw:
     print('Loopback bridge, 401, model list, test privacy, one-click edit and disconnect passed')
     p.goto(Path('index.html').resolve().as_uri())
     p.click('#config')
+    assert p.input_value('#provider')=='Custom' and p.input_value('#base')=='http://localhost:20128/v1'
+    p.fill('#token','dummy-test')
+    p.fill('#base','http://localhost:9999/v1')
+    assert not p.input_value('#token')
+    p.select_option('#provider','LM Studio')
+    assert p.input_value('#base')=='http://127.0.0.1:1234/v1'
     seen=[]
     def intercept(route):
         seen.append((route.request.url,route.request.headers.get('authorization')))
@@ -90,6 +98,6 @@ with sync_playwright() as pw:
         p.click('#ping')
         p.wait_for_selector(f'#connectionStatus:has-text("{reason}")')
     assert not errors,errors
-    print('All six preset URLs and authorization headers passed with intercepted requests')
+    print('All seven provider URLs and authorization headers passed with intercepted requests')
 mock.shutdown()
 server.shutdown()

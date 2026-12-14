@@ -81,7 +81,6 @@ ins{text-underline-offset:3px}
 #percentages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
 .scorecard{background:white;border:1px solid #d5e4dc;border-radius:10px;padding:12px}
 .scorecard small{display:block;color:#884116;background:#fff2da;padding:6px;border-radius:6px;margin:6px 0}
-.docScore{font-size:15px;margin:6px 0;font-weight:600}
 .scorecard details{font-size:13px;overflow-wrap:anywhere;margin:8px 0 0}
 #review .scorecard summary{padding:6px 0;font-size:13px}
 .scorebar{height:10px;border-radius:6px;margin:8px 0}
@@ -340,7 +339,7 @@ footer{margin-top:14px}
 <div class=reviewActions><button id=copyRevision>Copy revision</button><button id=apply class=primary>Apply revision</button></div>
 <details id=detector><summary>AI detector · Sapling</summary>
 <div id=percentages aria-live=polite></div>
-<p><small>The document score estimates how AI-like the whole draft looks. The bar shows the share of text in sentences scoring 0.5 or higher. Even 100% flagged does not prove AI authorship.</small></p>
+<p><small>Flagged and unflagged percentages describe the text. They cannot prove authorship.</small></p>
 <label for=detectorKey>Sapling API key</label>
 <input id=detectorKey type=password autocomplete=new-password placeholder="Separate from your editing API key">
 <small>Only unscored drafts are sent to <a href="https://sapling.ai/docs/api/detector/" target=_blank rel="noopener noreferrer" style="padding:0;border:none;background:none;text-decoration:underline">Sapling</a>. Charges may apply. Quill requests zero retention and clears this key when you close the review.</small>

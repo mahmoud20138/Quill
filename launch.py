@@ -12,6 +12,9 @@ from urllib.error import HTTPError
 
 ROOT = Path(__file__).resolve().parent
 BASES = {url.rstrip('/') for url in json.loads((ROOT/'providers.json').read_text()).values() if url}
+# Bind the optional launcher credential to this exact local provider only.
+# Editing the list of presets must never redirect it to a different service.
+LOCAL_KEY_BASE = 'http://localhost:20128/v1'
 SECRET = secrets.token_hex(24)
 LIMIT = 8 * 1024 * 1024
 
@@ -84,6 +87,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.command=='GET' and self.path=='/':
             page=(ROOT/'index.html').read_bytes()
             tag=f'<meta name="quill-bridge" content="{SECRET}">'.encode()
+            if os.environ.get('QUILL_LOCAL_API_KEY','').strip():
+                tag+=f'<meta name="quill-local-key-base" content="{LOCAL_KEY_BASE}">'.encode()
             return self.reply(200,page.replace(b'<title>',tag+b'<title>',1),'text/html; charset=utf-8')
         if (self.command,self.path) not in [('GET','/api/models'),('POST','/api/chat/completions'),('POST','/api/detect')]:
             return self.reply(404)
@@ -94,6 +99,12 @@ class Handler(BaseHTTPRequestHandler):
         headers={'Content-Type':'application/json'}
         if self.headers.get('Authorization'):
             headers['Authorization']=self.headers['Authorization']
+        elif not detector and base==LOCAL_KEY_BASE:
+            key=os.environ.get('QUILL_LOCAL_API_KEY','').strip()
+            if key:
+                if not key.isascii() or not key.isprintable() or ' ' in key:
+                    return self.reply(400)
+                headers['Authorization']='Bearer '+key
         body=None
         if self.command=='POST':
             try:

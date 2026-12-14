@@ -45,12 +45,16 @@ with sync_playwright() as pw:
         expect(p.locator('#percentages')).to_contain_text('Insufficient evidence')
         p.fill('#after','Other.')
         p.click('#scan')
-        expect(p.locator('#percentages')).to_contain_text('Document AI score · 10%')
-        assert 'Insufficient evidence' in p.inner_text('#percentages')
+        expect(p.locator('#scanMessage')).to_contain_text('No estimate shown')
+        assert '10%' not in p.text_content('#percentages')
         p.fill('#after','Documented example.')
         p.click('#scan')
         expect(p.locator('#percentages')).to_contain_text('100% flagged')
-        assert '80.2% · AI' in p.inner_text('#percentages') and 'short passage' in p.inner_text('#percentages')
+        text=p.text_content('#detector')
+        assert 'short passage' in text and '100% flagged' in text
+        for removed in ('80.2%', '0.801622', 'Document AI score', 'Document score', 'how AI-like', ' · AI'):
+            assert removed not in text, removed
+        assert p.evaluate("Array.from(scanCache.values()).every(x=>!('score' in x)&&!('verdict' in x))")
         p.fill('#after','Near the limit.')
         p.click('#scan')
         expect(p.locator('#percentages')).to_contain_text('>99.9% flagged')

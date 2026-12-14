@@ -44,6 +44,8 @@ with sync_playwright() as pw:
 
         def connect():
             page.click('#config')
+            assert page.input_value('#provider') == 'Custom'
+            assert page.input_value('#base') == 'http://localhost:20128/v1'
             page.fill('#token','test-key')
             page.fill('#model','editor')
             page.click('#useConfig')
@@ -60,7 +62,7 @@ with sync_playwright() as pw:
             return calls[-1]['messages']
 
         page.route('https://raw.githubusercontent.com/**',raw)
-        page.route('http://127.0.0.1:1234/**',model)
+        page.route('http://localhost:20128/**',model)
         page.goto(Path('index.html').resolve().as_uri())
         page.fill('#draft',draft)
         connect()

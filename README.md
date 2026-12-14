@@ -48,7 +48,7 @@ Counts describe text changes, not writing quality. Punctuation and spacing can c
 
 Paste your essay and click **AI detector**, or open that panel when comparing drafts. Enter a separate [Sapling detector API key](https://sapling.ai/docs/api/detector/) and check the number of drafts before pressing **Send to Sapling**. This optional action sends the displayed unscored drafts to Sapling. Charges may apply. The editor requests zero retention and keeps detector results and the detector key only for the current review. The launcher can help if your browser blocks the direct request.
 
-**Document AI score** is Sapling’s whole-document assessment. **Flagged** is Sapling’s `ai_fraction` expressed as a percentage. It measures the share of non-whitespace characters in sentences scoring at least 0.5. **Unflagged** is the remaining share. All sentences can exceed the threshold even when the document score is well below 100%. Expand **Detector details** to inspect the two raw values, model version when supplied, and scan time. Neither value proves authorship. Short passages and mixed writing can be misclassified. A missing fraction is shown as unavailable. Changing a draft invalidates its displayed result until you request another scan or restore the exact previously scored text.
+**Flagged** is the share of text Sapling flags, using its `ai_fraction` value. **Unflagged** is the remaining share. Neither proves authorship. Quill shows a warning if this split is unavailable. Changing the text clears its displayed result until you scan again or restore the same draft.
 
 The free offline comparison also shows the percentage of revised words marked as additions. This counts edited wording regardless of who edited it. No detector runs automatically.
 
@@ -68,27 +68,28 @@ Use **Stop** to end an active run. The best scoring draft appears in the compari
 
 You can also open **index.html** directly without Python. Some servers block requests from local files. Use the launcher if that happens.
 
-1. Click **Connect model** at the top of Quill. If a model is already connected, this button reads **Model settings**.
+1. Click **Connect model**. Quill opens **Custom** with `http://localhost:20128/v1` already filled in. You can edit the address or choose another provider. Once connected, the button reads **Model settings**.
 2. For a local model, start its API server and load a model. For a cloud service, enter your own API key. Check the displayed destination before entering a key.
 3. Click **Load models** and select a chat model in **Model ID**, or type its exact ID. Some providers allow chat requests without listing models.
 4. Click **Test model**. Quill sends only “Reply with OK.” This is a real inference request and may incur a small charge. Optionally save the connection as described below. Click **Use model** when ready.
 5. Paste your essay and click **Review draft**. The bottom bar shows the model and destination. For local English checks while keeping your model connected, choose **Options → Use offline checks while connected**.
-
 6. Choose **Model settings → Disconnect** to drop the active connection. Reloading also clears the active connection. Saved profiles remain locked until you unlock them again. Closing settings without saving keeps your previous connection.
 
 | Provider | Default API base | Setup |
 | --- | --- | --- |
+| **Custom (default)** | `http://localhost:20128/v1` | Start your local OpenAI-compatible server |
 | [LM Studio](https://lmstudio.ai/docs/developer/openai-compat) | `http://127.0.0.1:1234/v1` | Start the local server |
 | [Ollama](https://docs.ollama.com/api/openai-compatibility) | `http://127.0.0.1:11434/v1` | Use an installed chat model |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | `http://127.0.0.1:8080/v1` | Start llama-server with a GGUF model |
 | [OpenRouter](https://openrouter.ai/docs/quickstart) | `https://openrouter.ai/api/v1` | Use a provider/model ID |
 | [OpenAI](https://platform.openai.com/) | `https://api.openai.com/v1` | Use an API key and a Chat Completions model |
 | [Gemini](https://ai.google.dev/gemini-api/docs/openai) | `https://generativelanguage.googleapis.com/v1beta/openai` | Use the OpenAI-compatible interface |
-| Custom | Your own base URL | Supports OpenAI-compatible chat completions and optional bearer authentication |
 
 Quill appends `/models` and `/chat/completions`. Chat completions use a single JSON reply by default. You can also enable streaming for compatible text models. The launcher allows the listed services plus custom loopback ports with an empty path or `/v1`. Custom remote HTTPS services require direct browser mode and permission from the provider for browser requests.
 
-**Privacy and costs.** Use a trusted local copy. API keys stay in memory unless you explicitly save an encrypted profile. Quill sends the active key as a bearer credential to your selected provider, through your loopback launcher if used. It does not include keys in prompts. Avoid saving it in browser autofill. Never put credentials in the URL, source files or GitHub. A cloud review sends your essay and relevant sample to the chosen service. **Review draft** sends one editing request when a model is active. Model tests and optional detector features have separate controls and may cost extra.
+**Local key.** Enter your key in the API key field or unlock an encrypted profile. If you use the launcher, you can also set the `QUILL_LOCAL_API_KEY` environment variable on your computer before starting Quill. Leave the field empty to use that key for model discovery and chat at exactly `http://localhost:20128/v1`. A key you type takes priority. The launcher never uses the default key for Sapling or other addresses. Opening the HTML file directly uses only the key you enter or unlock.
+
+**Privacy and costs.** Use a trusted local copy. Quill keeps keys entered in the editor in memory unless you explicitly save an encrypted profile. Quill sends the active key as a bearer credential to your selected provider, through your loopback launcher if used. It does not include keys in prompts. Avoid saving it in browser autofill. Never put credentials in the URL, source files or GitHub. A cloud review sends your essay and relevant sample to the chosen service. **Review draft** sends one editing request when a model is active. Model tests and optional detector features have separate controls and may cost extra.
 
 ## Review options
 

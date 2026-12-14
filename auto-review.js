@@ -42,7 +42,7 @@ function previewVersion(text){
   showComparison()
 }
 function roundSummary(result){
-  return detectorPercent(1-result.fraction)+' unflagged'+(result.score===null?'':' · document AI score '+detectorPercent(result.score))
+  return detectorPercent(1-result.fraction)+' unflagged'
 }
 function recordRound(label,text,description){
   const row=document.createElement('div'),summary=document.createElement('span')

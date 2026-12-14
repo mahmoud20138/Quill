@@ -71,6 +71,7 @@ async function profileAction(action){
       $('provider').value=target.provider
       $('provider').onchange()
       $('base').value=target.base
+      updateKeyHint()
       $('model').value=target.model
       $('token').value=target.key
       readSettings()

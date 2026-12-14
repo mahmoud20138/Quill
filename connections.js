@@ -11,7 +11,13 @@ function updateConnection(){
 }
 function configMessage(msg){$('connectionStatus').textContent=msg}
 for(const name of Object.keys(providers))$('provider').add(new Option(name,name))
+function updateKeyHint(){
+  const configured=bridge&&$('provider').value==='Custom'&&
+    $('base').value.trim().replace(/\/+$/,'')===document.querySelector('meta[name="quill-local-key-base"]')?.content
+  $('token').placeholder=configured?'Using local launcher key':'Bearer token'
+}
 function resetEndpoint(){
+  updateKeyHint()
   $('token').value=''
   $('model').value=''
   $('models').replaceChildren()
@@ -28,7 +34,7 @@ $('base').oninput=resetEndpoint
 $('token').oninput=()=>{configMessage('');$('models').replaceChildren()}
 $('model').oninput=()=>configMessage('')
 function openSettings(){
-  $('provider').value=connection?.provider||'LM Studio'
+  $('provider').value=connection?.provider||'Custom'
   $('provider').onchange()
   if(connection){
     $('base').value=connection.base
@@ -36,6 +42,7 @@ function openSettings(){
     $('token').value=connection.key
   }
 
+  updateKeyHint()
   profiles()
   $('settings').showModal()
   $('settings').scrollTop=0
